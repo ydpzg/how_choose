@@ -552,7 +552,7 @@ async function renderPoll() {
     node('span', { class: 'pill poll-state' }, data.closed ? '投票已结束' : '可以投票'),
     heading(data.question, data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : null),
     data.authorName && node('p', { class: 'hint' }, data.authorName + ' 发起的问题')),
-    manager && leadingOption(data), form];
+    ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
     parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
       const remove = button('删除这条理由', () => action(remove, notice, async () => {
