@@ -51,7 +51,7 @@ async function action(control, notice, work) {
   try { await work(); }
   catch (error) {
     notice.textContent = ['TimeoutError', 'AbortError', 'TypeError'].includes(error.name)
-      ? '网络连接失败，请重试。' : error.message;
+      ? '刚才没连上，试着再来一次。' : error.message;
   } finally { control.disabled = false; }
 }
 
@@ -59,15 +59,15 @@ function copyField(label, path, track) {
   const input = textInput({ readonly: true, 'aria-label': label, value: new URL(path, location.origin).href });
   input.addEventListener('focus', () => input.select());
   const notice = node('span', { class: 'hint', role: 'status' });
-  const copy = button('复制', async () => {
+  const copy = button('复制链接', async () => {
     try {
       await navigator.clipboard.writeText(input.value);
-      notice.textContent = '已复制';
+      notice.textContent = '链接已复制';
       if (track) void track().catch(() => {});
     } catch {
       input.focus();
       input.select();
-      notice.textContent = '请长按链接手动复制';
+      notice.textContent = '可以选中链接，手动复制。';
     }
   }, 'secondary');
   return node('div', { class: 'link-row' }, node('strong', {}, label), row(input, copy), notice);
@@ -99,7 +99,7 @@ function starterCarousel() {
   let timer;
   const question = node('h3', { class: 'starter-question' });
   const options = node('ul', { class: 'starter-options' });
-  const useExample = link('套用这个示例', '/new');
+  const useExample = link('用这个例子', '/new');
   const slide = node('div', { class: 'starter-slide stack' }, question, options, useExample);
 
   function render() {
@@ -123,7 +123,7 @@ function starterCarousel() {
   }
 
   function updateToggle() {
-    toggle.textContent = paused ? '继续轮播' : '暂停轮播';
+    toggle.textContent = paused ? '继续切换' : '暂停切换';
   }
 
   function manualStep(direction) {
@@ -133,7 +133,7 @@ function starterCarousel() {
     step(direction);
   }
 
-  const toggle = button('暂停轮播', () => {
+  const toggle = button('暂停切换', () => {
     paused = !paused;
     updateToggle();
     schedule();
@@ -154,14 +154,14 @@ function starterCarousel() {
   render();
   updateToggle();
   schedule();
-  return node('section', { class: 'section stack starter-panel' }, node('h2', {}, '新手示例'), slide,
-    row(button('上一条', () => manualStep(-1), 'secondary'),
-      button('下一条', () => manualStep(1), 'secondary'), toggle));
+  return node('section', { class: 'section stack starter-panel' }, node('h2', {}, '不知道怎么问？试试这些'), slide,
+    row(button('上一个', () => manualStep(-1), 'secondary'),
+      button('下一个', () => manualStep(1), 'secondary'), toggle));
 }
 
 async function homePage() {
-  const list = node('div', { 'aria-live': 'polite' }, '正在加载榜单…');
-  const kinds = [['popular', '热门'], ['discussed', '讨论'], ['latest', '最新']];
+  const list = node('div', { 'aria-live': 'polite' }, '正在找大家公开的问题…');
+  const kinds = [['popular', '热门'], ['discussed', '理由最多'], ['latest', '最新']];
   let selected = 'popular';
   let rankings;
   function renderRankings() {
@@ -169,13 +169,13 @@ async function homePage() {
     const entries = rankings[selected];
     if (!entries.length) {
       list.replaceChildren(node('div', { class: 'ranking-empty stack' },
-        node('p', {}, '暂无公开题目'), row(link('发起一个选择', '/new'))));
+        node('p', {}, '这里还没有公开的问题。'), row(link('发个问题', '/new'))));
       return;
     }
     list.replaceChildren(node('ol', { class: 'ranking-list' }, entries.map((entry, index) => node('li', {},
       node('a', { href: entry.path }, node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
         node('span', { class: 'rank-title' }, entry.question),
-        entry.closed && node('span', { class: 'pill' }, '已结题'), node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
+        entry.closed && node('span', { class: 'pill' }, '投票已结束'), node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
   }
   const filters = new Map(kinds.map(([kind, label]) => [kind, button(label, () => {
     selected = kind;
@@ -186,13 +186,13 @@ async function homePage() {
   root.replaceChildren(
     node('div', { class: 'home-hero' },
       node('div', { class: 'home-hero-content' },
-        heading('拿不准？帮我选。', '填两到四个选项，发给朋友，看看他们会怎么选。'),
-        row(link('发起一个选择', '/new'))),
+        heading('拿不准？问问朋友', '写下你在纠结的选项，发给朋友投一票。'),
+        row(link('发个问题', '/new'))),
       node('div', { class: 'hero-options', 'aria-hidden': true },
         node('span', { class: 'hero-option hero-option-a' }, 'A', node('small', {}, '火锅')),
         node('span', { class: 'hero-option hero-option-b' }, 'B', node('small', {}, '烧烤')))),
     node('div', { class: 'home-content' },
-      section(node('h2', {}, '公开榜单'), node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '榜单类型' }, [...filters.values()]), list),
+      section(node('h2', {}, '大家在选什么'), node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), list),
       starterCarousel())
   );
   async function load() {
@@ -200,11 +200,11 @@ async function homePage() {
       rankings = await api('/api/home/rankings');
       renderRankings();
     } catch {
-      const retry = button('重新加载', () => {
+      const retry = button('再试一次', () => {
         retry.disabled = true;
         void load();
       }, 'secondary');
-      list.replaceChildren(node('p', { class: 'hint' }, '榜单暂时无法加载。'), retry);
+      list.replaceChildren(node('p', { class: 'hint' }, '榜单暂时没打开。'), retry);
     }
   }
   await load();
@@ -236,7 +236,7 @@ function createPage() {
   let attempt = readPendingPublish();
   const starter = starterExamples.find(item => item.id === params.get('example'));
   const example = questionExamples[Math.floor(Math.random() * questionExamples.length)];
-  const exampleHint = node('p', { id: 'question-example-hint', class: 'hint' }, '题目留空时，按 Tab 填入示例');
+  const exampleHint = node('p', { id: 'question-example-hint', class: 'hint' }, '也可以在空白时按 Tab，用这个例子开个头。');
   const question = node('textarea', {
     rows: 2, required: true, placeholder: example, 'aria-describedby': exampleHint.id
   });
@@ -252,14 +252,14 @@ function createPage() {
     question.value = example;
     exampleHint.hidden = true;
   });
-  const authorName = textInput({ placeholder: '例如 小林', autocomplete: 'nickname', 'aria-describedby': 'author-name-hint' });
+  const authorName = textInput({ placeholder: '比如小林', autocomplete: 'nickname', 'aria-describedby': 'author-name-hint' });
   try { authorName.value = localStorage.getItem('how-choose-author-name') || ''; }
   catch { /* Storage can be blocked by the browser. */ }
   if (attempt) authorName.value = attempt.body.authorName;
-  const authorHint = node('p', { id: 'author-name-hint', class: 'hint' }, '昵称最多 30 字，打开参与链接的人可见。');
+  const authorHint = node('p', { id: 'author-name-hint', class: 'hint' }, '最多 30 字，打开投票链接的人能看到。');
   const grid = node('div', { class: 'stack' });
   const mode = node('select', { onchange: () => update() },
-    node('option', { value: 'text' }, '纯文本'),
+    node('option', { value: 'text' }, '纯文字'),
     node('option', { value: 'image' }, '图片'));
   const hint = node('p', { class: 'hint' });
   const notice = status();
@@ -270,29 +270,29 @@ function createPage() {
     const withImages = mode.value === 'image';
     grid.className = withImages ? 'grid' : 'stack';
     hint.textContent = withImages
-      ? '上传 2–4 张 JPEG、PNG 或 WebP 图片，每张最多 ' + uploadLimitMb + ' MB。请确认你有权分享图片，避免上传私人资料。参与链接可以转发。'
-      : '填写 2–4 个选项，每项最多 30 字。参与链接可以转发。';
+      ? '选 2–4 张图片，每张不超过 ' + uploadLimitMb + ' MB，支持 JPEG、PNG 和 WebP。请只用你有权分享的照片，别放私人信息。投票链接可以转发。'
+      : '写 2–4 个选项，每个最多 30 字。投票链接可以转发。';
     grid.replaceChildren(...slots.map(slot => slot.card));
     slots.forEach((slot, index) => {
       const letter = 'ABCD'[index];
       slot.file.setAttribute('aria-label', '选项 ' + letter + ' 图片');
       slot.label.placeholder = '选项 ' + letter;
-      slot.label.setAttribute('aria-label', '选项 ' + letter + (withImages ? ' 标签' : ''));
+      slot.label.setAttribute('aria-label', withImages ? '给选项 ' + letter + ' 起个名字' : '选项 ' + letter);
       slot.label.required = !withImages;
       slot.file.hidden = !withImages;
       slot.preview.hidden = !withImages || !slot.selected;
       slot.placeholder.hidden = !withImages || Boolean(slot.selected);
-      slot.placeholder.textContent = slot.uploadId ? '已上传' : letter;
+      slot.placeholder.textContent = slot.uploadId ? '图片已上传' : letter;
       slot.placeholder.classList.toggle('placeholder-uploaded', Boolean(slot.uploadId));
       slot.remove.disabled = slots.length <= 2;
     });
     add.hidden = slots.length === 4;
   }
-  const add = button('＋ 添加选项', () => addSlot(), 'secondary');
+  const add = button('加一个选项', () => addSlot(), 'secondary');
   function addSlot() {
     const slot = {};
     slot.placeholder = node('div', { class: 'placeholder', 'aria-hidden': true });
-    slot.preview = node('img', { alt: '候选图片预览', hidden: true });
+    slot.preview = node('img', { alt: '选中的图片', hidden: true });
     slot.preview.style.display = 'none';
     slot.file = node('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', onchange: () => {
       if (slot.url) URL.revokeObjectURL(slot.url);
@@ -307,7 +307,7 @@ function createPage() {
       slot.placeholder.style.display = slot.selected ? 'none' : 'grid';
     } });
     slot.label = textInput({});
-    slot.remove = button('移除选项', () => {
+    slot.remove = button('删掉这个选项', () => {
       if (slot.url) URL.revokeObjectURL(slot.url);
       slots.splice(slots.indexOf(slot), 1);
       update();
@@ -328,21 +328,21 @@ function createPage() {
   const publicListing = node('input', { type: 'checkbox', 'aria-describedby': 'public-listing-hint' });
   publicListing.checked = Boolean(attempt?.body.publicListing);
   const publicHint = node('p', { id: 'public-listing-hint', class: 'hint' },
-    '勾选后，陌生人可以从首页榜单进入并参与投票。愿意公开题目、选项与发起人昵称时再勾选。');
-  const publish = node('button', { type: 'submit' }, '发布选择题');
+    '开启后，首页访客也能打开这道题，看到题目、选项和你填写的昵称。');
+  const publish = node('button', { type: 'submit' }, '发布问题');
   const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
     node('div', { class: 'form-block stack' }, field('想请朋友帮你选什么？', question), exampleHint),
     node('div', { class: 'form-block stack' },
-      node('h2', {}, '候选选项'), field('选项类型', mode), hint, grid, row(add)),
+      node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
     node('div', { class: 'form-block stack' },
       node('div', {}, field('你的昵称（选填）', authorName), authorHint),
-      node('div', {}, node('label', { class: 'row check-label' }, publicListing, '公开到首页'), publicHint)));
+      node('div', {}, node('label', { class: 'row check-label' }, publicListing, '在首页展示'), publicHint)));
   const recovery = node('p', { class: 'hint', role: 'status', hidden: true });
   function showRecovery() {
     fields.disabled = Boolean(attempt);
     recovery.hidden = !attempt;
-    if (attempt) recovery.textContent = '尚未确认「' + attempt.body.question + '」是否发布。请重试这次提交，确认后即可获取链接。';
-    publish.textContent = attempt ? '重试发布原题' : '发布选择题';
+    if (attempt) recovery.textContent = '刚才没能确认「' + attempt.body.question + '」有没有发出去。请重试，确认后就能拿到链接。';
+    publish.textContent = attempt ? '重试这道题' : '发布问题';
   }
   showRecovery();
   const form = node('form', { onsubmit: async event => {
@@ -354,15 +354,15 @@ function createPage() {
       try {
         if (!attempt) {
           const draft = question.value.trim();
-          if (!draft || [...draft].length > 80) throw new Error('问题须为 1–80 字');
+          if (!draft || [...draft].length > 80) throw new Error(draft ? '问题最多 80 字，试着写短一点。' : '先写一句你想问的问题。');
           const name = authorName.value.trim();
-          if ([...name].length > 30) throw new Error('发起人昵称最多 30 字');
+          if ([...name].length > 30) throw new Error('昵称最多 30 字，可以写短一点或留空。');
           const withImages = mode.value === 'image';
           for (const [index, slot] of slots.entries()) {
             const label = '选项 ' + 'ABCD'[index];
-            if (withImages && (!slot.selected || slot.selected.size > uploadLimitMb * 1024 * 1024)) throw new Error(label + '请选择一张不超过 ' + uploadLimitMb + ' MB 的图片');
-            if (!withImages && !slot.label.value.trim()) throw new Error('请填写' + label);
-            if ([...slot.label.value.trim()].length > 30) throw new Error(label + '的标签最多 30 字');
+            if (withImages && (!slot.selected || slot.selected.size > uploadLimitMb * 1024 * 1024)) throw new Error(slot.selected ? label + ' 的图片超过 ' + uploadLimitMb + ' MB，换张小一点的试试。' : '给' + label + '选一张图片。');
+            if (!withImages && !slot.label.value.trim()) throw new Error('给' + label + '填点内容。');
+            if ([...slot.label.value.trim()].length > 30) throw new Error(label + '最多 30 字。');
           }
           for (const slot of withImages ? slots : []) {
             if (!slot.uploadId) slot.uploadId = (await api('/api/uploads', { method: 'POST', body: slot.selected })).id;
@@ -381,9 +381,9 @@ function createPage() {
         for (const slot of slots) if (slot.url) URL.revokeObjectURL(slot.url);
         const management = '/manage/' + result.id + '#key=' + result.token;
         const labels = attempt.body.options.map((slot, index) => slot.label.trim() || 'ABCD'[index]);
-        root.replaceChildren(heading('题目发好了', '把参与链接发给朋友，另存管理链接供自己查看票数和结题。'),
+        root.replaceChildren(heading('发好了', '把投票链接发给朋友。管理链接留给自己，用来查看结果、公布选择或删除题目。'),
           section(node('h2', {}, attempt.body.question), node('ul', {}, labels.map(label => node('li', {}, label))),
-            copyField('参与链接', '/p/' + result.id), copyField('管理链接', management), row(link('进入管理页', management))));
+            copyField('投票链接', '/p/' + result.id), copyField('管理链接', management), row(link('去管理这道题', management))));
         savePendingPublish();
         attempt = undefined;
       } catch (error) {
@@ -401,39 +401,39 @@ function createPage() {
     busy = false;
   }, class: 'create-form stack' }, fields, recovery,
     node('div', { class: 'submit-row' }, publish, notice));
-  root.replaceChildren(heading('发起一个选择', '聚餐、出游、送礼，有几个好选项就发来一起选。'), form);
+  root.replaceChildren(heading('发个问题', '有几种想法拿不准？写下来请朋友帮你选。'), form);
 }
 
 function reportControl() {
   const reason = node('textarea', { required: true, maxlength: 200, rows: 3 });
   const notice = status();
-  const submit = node('button', { type: 'submit' }, '提交举报');
+  const submit = node('button', { type: 'submit' }, '发送举报');
   const form = node('form', { class: 'stack', onsubmit: event => {
     event.preventDefault();
     void action(submit, notice, async () => {
       const receipt = await api(pollPath + '/reports', { method: 'POST', body: { reason: reason.value } });
-      form.replaceChildren(node('p', { role: 'status' }, '已收到举报，回执编号 ' + receipt.id));
+      form.replaceChildren(node('p', { role: 'status' }, '收到你的举报了。编号 ' + receipt.id + '。'));
     });
-  } }, node('h2', {}, '举报题目'), field('举报原因', reason), submit, notice);
+  } }, node('h2', {}, '举报这道题'), field('发生了什么？', reason), submit, notice);
   const dialog = node('dialog', {}, form, button('关闭', () => dialog.close(), 'secondary'));
-  return row(button('举报题目', () => dialog.showModal(), 'secondary'), dialog);
+  return row(button('举报这道题', () => dialog.showModal(), 'secondary'), dialog);
 }
 
-const channels = { wechat: '微信', generic: '普通分享', unknown: '未知来源' };
+const channels = { wechat: '微信', generic: '普通分享', unknown: '来源不明' };
 function sharePanel(data, notice, refresh) {
-  const generate = button('生成微信分享入口', () => action(generate, notice, async () => {
+  const generate = button('生成微信分享链接', () => action(generate, notice, async () => {
     await api(pollPath + '/share-links', { method: 'POST', body: { channel: 'wechat' } });
     await refresh();
   }));
-  const nodes = [node('h2', {}, '分享与渠道'), row(generate), copyField('参与链接', '/p/' + id)];
+  const nodes = [node('h2', {}, '分享给朋友'), row(generate), copyField('投票链接', '/p/' + id)];
   for (const share of data.shares.filter(item => !item.revoked)) {
-    const revoke = button('撤销入口', () => {
-      if (confirm('撤销后此分享入口将无法再次打开。')) void action(revoke, notice, async () => {
+    const revoke = button('停用这个链接', () => {
+      if (confirm('停用后，收到这个链接的人就打不开了。')) void action(revoke, notice, async () => {
         await api(pollPath + '/share-links/' + share.id, { method: 'DELETE' });
         await refresh();
       });
     }, 'secondary');
-    nodes.push(copyField(channels[share.channel] + '分享入口', '/s/' + share.id,
+    nodes.push(copyField(channels[share.channel] + '分享链接', '/s/' + share.id,
       () => api(pollPath + '/share-links/' + share.id + '/copy', { method: 'POST' })), row(revoke));
   }
   for (const [channel, label] of Object.entries(channels)) {
@@ -441,7 +441,7 @@ function sharePanel(data, notice, refresh) {
     if (!metrics.length) continue;
     const count = kind => metrics.filter(metric => metric.kind === kind).reduce((sum, metric) => sum + metric.n, 0);
     const choices = data.options.map(option => option.label + ' ' + (metrics.find(metric => metric.choice === option.id)?.n || 0) + ' 票');
-    nodes.push(node('p', {}, label + ' · 打开 ' + count('open') + ' · 投票 ' + count('vote') + ' · 结题后回访 ' + count('closed-result'),
+    nodes.push(node('p', {}, label + ' · ' + count('open') + ' 个浏览器打开 · ' + count('vote') + ' 票 · 结束后 ' + count('closed-result') + ' 个浏览器回来查看',
       node('br'), choices.join(' / ')));
   }
   return section(...nodes);
@@ -502,7 +502,7 @@ function leadingOption(data) {
   const leaders = data.options.filter(option => option.count === mostVotes && mostVotes > 0);
   const final = data.options.find(option => option.id === data.final);
   const displayed = final ? [final] : leaders;
-  const title = final ? '最终选择' : leaders.length > 1 ? '当前并列领先' : '当前领先选项';
+  const title = final ? '你最后选了' : leaders.length > 1 ? '票数并列第一' : '票数最高';
   const summary = displayed.length
     ? displayed.map(option => option.label).join('、')
     : '还没有投票';
@@ -516,7 +516,7 @@ function leadingOption(data) {
 }
 
 async function renderPoll() {
-  if (manager && !key) throw new Error('请打开完整的管理链接');
+  if (manager && !key) throw new Error('这个管理链接好像不完整。试试重新打开你保存的完整链接。');
   const data = await api(pollPath + (share ? '?share=' + encodeURIComponent(share) : ''));
   const notice = status();
   const options = node('div', { class: 'poll-options ' + (data.options.some(option => option.hasImage) ? 'grid' : 'stack') }, data.options.map(option => {
@@ -526,18 +526,18 @@ async function renderPoll() {
     return node(selectable ? 'label' : 'div', { class: 'card poll-option' },
       option.hasImage && node('img', { src: pollPath + '/images/' + option.id, alt: '选项 ' + option.label }),
       node('div', { class: 'card-body' }, node('span', { class: 'choice' }, selectable && choice, option.label,
-        isFinal && node('span', { class: 'pill' }, '最终选择')),
+        isFinal && node('span', { class: 'pill' }, manager ? '你最后选了' : '发题人选了这个')),
       data.total !== undefined && node('div', { class: 'vote-distribution' }, node('p', {}, option.count + ' 票 · ' + option.percent + '%'),
         node('progress', { max: 100, value: option.percent, 'aria-label': option.label + ' 得票比例' }))));
   }));
   const reason = node('textarea', { rows: 2 });
   const canVote = data.total === undefined;
   const canClose = manager && !data.closed;
-  const submit = node('button', { type: 'submit' }, canClose ? '发布最终选择' : '提交投票');
+  const submit = node('button', { type: 'submit' }, canClose ? '公布我的选择' : '投这一票');
   const form = node('form', { class: 'section stack poll-form', onsubmit: event => {
     event.preventDefault();
     const choice = new FormData(form).get('choice');
-    if (canClose && !confirm('结题后将停止投票并公开最终选择。')) return;
+    if (canClose && !confirm('公布后，这道题就不能再投票了。打开投票链接的人都能看到你的选择。')) return;
     void action(submit, notice, async () => {
       await api(pollPath + (canClose ? '/close' : '/votes'), {
         method: 'POST', body: { choice, ...(canVote ? { share, reason: reason.value } : {}) }
@@ -547,18 +547,18 @@ async function renderPoll() {
   } },
   data.total !== undefined && node('h2', {}, data.total ? '共 ' + data.total + ' 票' : '还没有投票'),
   options,
-  canVote && field('投票理由（选填，最多 120 字）', reason),
-  canVote && node('p', { class: 'hint' }, data.aiEnabled ? '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。' : '理由将在结果页公开。请避免填写私人资料。'),
+  canVote && field('为什么选这个？（选填）', reason),
+  canVote && node('p', { class: 'hint' }, data.aiEnabled ? '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。' : '最多 120 字。理由会显示在结果里，请别留下联系方式等个人信息。'),
   (canVote || canClose) && node('div', { class: 'submit-row' }, submit),
   notice);
   const parts = [node('div', { class: 'poll-heading stack' },
-    node('span', { class: 'pill poll-state' }, data.closed ? '已结题' : '投票进行中'),
-    heading(data.question, data.closed ? new Date(data.closed).toLocaleString('zh-CN') : canVote ? '选一个你更支持的选项。' : null),
-    data.authorName && node('p', { class: 'hint' }, '由 ' + data.authorName + ' 发起')),
+    node('span', { class: 'pill poll-state' }, data.closed ? '投票已结束' : '可以投票'),
+    heading(data.question, data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : null),
+    data.authorName && node('p', { class: 'hint' }, data.authorName + ' 发起的问题')),
     manager && leadingOption(data), form];
   if (data.reasons?.length) {
-    parts.push(section(node('h2', {}, '朋友们的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
-      const remove = button('移除理由', () => action(remove, notice, async () => {
+    parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
+      const remove = button('删除这条理由', () => action(remove, notice, async () => {
         await api(pollPath + '/votes/' + item.id + '/reason', { method: 'DELETE' });
         await renderPoll();
       }), 'secondary');
@@ -567,24 +567,24 @@ async function renderPoll() {
     }))));
   }
   if (manager) {
-    const remove = button('删除题目', () => {
-      if (confirm('确认删除这道题？参与链接和图片将立即失效。')) void action(remove, notice, async () => {
+    const remove = button('删除这道题', () => {
+      if (confirm('要删除这道题吗？删除后，投票链接和图片会立即失效。')) void action(remove, notice, async () => {
         await api(pollPath, { method: 'DELETE' });
-        root.replaceChildren(heading('题目已删除'), section(link('发起新题', '/new')));
+        root.replaceChildren(heading('这道题已删除'), section(link('发个问题', '/new')));
       });
     }, 'danger');
     if (data.publicListing) {
       const listingNotice = status();
-      const withdraw = button('撤下首页展示', () => action(withdraw, listingNotice, async () => {
+      const withdraw = button('从首页撤下', () => action(withdraw, listingNotice, async () => {
         await api(pollPath + '/public-listing', { method: 'DELETE' });
         await renderPoll();
       }), 'secondary');
-      parts.push(section(node('h2', {}, '首页展示'), node('p', { class: 'hint' }, '撤下后，已分享的参与链接仍然可用。'), row(withdraw), listingNotice));
+      parts.push(section(node('h2', {}, '首页展示'), node('p', { class: 'hint' }, '撤下后，首页就看不到这道题了。已经发出去的投票链接还能打开。'), row(withdraw), listingNotice));
     }
     if (data.aiEnabled) parts.push(analysisPanel(data, 'judgment'), analysisPanel(data, 'feedback'));
     parts.push(sharePanel(data, notice, renderPoll), section(row(remove)));
   } else {
-    parts.push(section(row(data.total !== undefined && link('我也发一个', '/new?from=' + encodeURIComponent(id)), reportControl())));
+    parts.push(section(row(data.total !== undefined && link('我也想发个问题', '/new?from=' + encodeURIComponent(id)), reportControl())));
   }
   root.replaceChildren(...parts);
 }
@@ -597,8 +597,8 @@ function operations() {
   async function load() {
     const reports = await api('/api/ops/reports', { headers: credentials() });
     list.replaceChildren(...reports.map(report => {
-      const remove = button('下架题目', () => {
-        if (confirm('确认下架此题？')) void action(remove, notice, async () => {
+      const remove = button('下架这道题', () => {
+        if (confirm('要下架这道题吗？下架后，别人将无法再打开它。')) void action(remove, notice, async () => {
           await api('/api/ops/polls/' + report.poll + '/takedown', { method: 'POST', headers: credentials() });
           await load();
         });
@@ -606,10 +606,10 @@ function operations() {
       return section(node('p', {}, report.reason), node('p', { class: 'hint' }, report.poll),
         row(node('a', { href: '/p/' + report.poll }, '查看题目'), report.handled ? '已处理' : remove));
     }));
-    if (!reports.length) list.textContent = '暂无举报';
+    if (!reports.length) list.textContent = '还没有举报';
   }
   const submit = button('查看举报', () => action(submit, notice, load));
-  root.replaceChildren(heading('举报处理'), section(field('运营凭证', token), submit, notice), list);
+  root.replaceChildren(heading('处理举报'), section(field('运营凭证', token), submit, notice), list);
 }
 
 try {
@@ -617,14 +617,17 @@ try {
   else if (route === 'p' || manager) await renderPoll();
   else if (route === 'ops') operations();
   else if (route === 'privacy') root.replaceChildren(heading('隐私说明'), section(
-    node('p', {}, '我们记录题目、选填的发起人昵称、图片、选项、匿名浏览器标识、投票、可选理由和分享回访，用于展示结果、维持每浏览器一票和统计渠道。'),
-    node('p', {}, '题目保留 30 天。删除或到期后链接立即失效，应用数据和图片在 7 天内清理。参与者可在结果页移除自己的理由，题主可用管理链接删除整题。'),
-    node('p', {}, '发题人可主动公开题目。公开后访客可从首页进入参与页，发题人可用管理链接撤下首页展示。'),
-    node('p', {}, '如遇隐私或内容问题，请使用题目页的举报入口。')));
-  else if (route === 's') throw new Error('分享入口已失效');
+    node('p', {}, '我们会记录题目、选项、上传的图片、你填写的昵称、投票和理由，以及分享链接的打开和回访。匿名浏览器标识用于限制每个浏览器投一票。这些信息也用于展示结果和统计分享情况。'),
+    node('p', {}, '题目保留 30 天。删除或到期后链接立即失效，题目数据和图片会在 7 天内清理。你可以在结果页删除自己写的理由。发题人可以用管理链接删除整道题。'),
+    node('p', {}, '发题时可以选择把问题放到首页，让首页访客也能打开。需要撤下时，用管理链接操作。'),
+    node('p', {}, '如果发现隐私或内容问题，可以在题目页选择「举报这道题」。')));
+  else if (route === 's') throw new Error('这个分享链接已经失效了。');
   else await homePage();
 } catch (error) {
-  root.replaceChildren(heading(error.message), section(link('发起新题', '/new')));
+  const message = error.status === 404 && (route === 'p' || manager) ? '这道题暂时打不开。' :
+    error.status && error.status < 500 || !error.status && error.name === 'Error'
+      ? error.message : '刚才没能打开页面，请再试一次。';
+  root.replaceChildren(heading(message), section(link('发个问题', '/new')));
 } finally {
   root.setAttribute('aria-busy', 'false');
 }
