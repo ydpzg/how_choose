@@ -19,15 +19,20 @@ npm start
 
 启动前设置高熵 `OPERATOR_KEY` 后，可打开 [举报处理页](http://127.0.0.1:3000/ops) 输入凭证。未配置时举报仍可提交，处理接口返回 403。题主管理凭证位于管理链接片段，请由题主单独保存。
 
-题主管理页提供 AI 建议和反馈摘要。启动时设置 `OPENAI_API_KEY`，可选 `OPENAI_MODEL`（默认 `gpt-4o-mini`）和 `OPENAI_BASE_URL`。反馈摘要一次最多分析 100 条理由，页面分别显示总理由数和本次分析的样本量。实际供应商的数据处理和费用验收见[试用运营和隐私](docs/operations.md)。
+AI 已暂缓进入本轮试用，默认关闭。单独验证 AI 时，在隔离环境设置 `ENABLE_AI=true` 和 `OPENAI_API_KEY`，可选 `OPENAI_MODEL`（默认 `gpt-4o-mini`）和 `OPENAI_BASE_URL`。反馈摘要一次最多分析 100 条理由，页面分别显示总理由数和本次分析的样本量。实际供应商的数据处理和费用验收见[试用运营和隐私](docs/operations.md)。
 
 小程序、正式部署及移动端实机验收见[上线 TODO](docs/launch-todo.md)。小红书官方入口可用性待平台权限确认。
 
 | 文档 | 用途 |
 |---|---|
+| [当前版本验收报告](docs/qa-acceptance-current.md) | 本地功能验收、缺陷和待验证项 |
+| [界面设计稿](docs/design/design-spec.md) · [可点击原型](docs/design/prototype.html) | 首页、发题、投票和管理的界面交付 |
+| [首页发现与榜单](docs/home-discovery.md) | 公开规则、热点排序和新手示例 |
+| [当前版本产品评审](docs/product-review.md) | 实现差距、试用范围和任务拆解 |
 | [产品方向](docs/product-direction.md) | 用户、增长路径、渠道与变现 |
 | [需求文档](docs/prd.md) | MVP 范围、流程和需求编号 |
 | [技术规格](docs/spec.md) | 页面、数据、接口与异常处理 |
+| [Vercel 与 Supabase 部署](docs/deployment.md) | 生产配置、数据库和上线验收 |
 | [上线 TODO](docs/launch-todo.md) | 域名采购、部署、渠道申请与上线检查 |
 | [执行计划](docs/plan.md) | 顺序、依赖和阶段交付 |
 | [测试与验收](docs/acceptance.md) | 验收用例和发布条件 |

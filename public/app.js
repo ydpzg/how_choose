@@ -1,10 +1,13 @@
 const root = document.querySelector('#app');
+const uploadLimitMb = Number(document.querySelector('meta[name=upload-limit-mb]')?.content || 5);
 const params = new URLSearchParams(location.search);
 const key = new URLSearchParams(location.hash.slice(1)).get('key');
 const [, route, id] = location.pathname.split('/');
 const manager = route === 'manage';
 const pollPath = '/api/polls/' + encodeURIComponent(id || '');
 const share = params.get('share');
+root.classList.add(route === 'new' ? 'create-page' : route === 'p' || manager ? 'poll-page' :
+  route ? 'utility-page' : 'home-page');
 
 function node(tag, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -83,12 +86,164 @@ const questionExamples = [
   '这两款包买哪个颜色？'
 ];
 
+const starterExamples = [
+  { id: 'dinner', question: '周末聚餐吃什么？', options: ['火锅', '烧烤', '日料'] },
+  { id: 'outing', question: '周六下午去哪儿？', options: ['逛展', '去公园散步', '看电影'] },
+  { id: 'gift', question: '送朋友哪份生日礼物？', options: ['咖啡豆礼盒', '手作陶瓷杯'] }
+];
+
+function starterCarousel() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reducedMotion.matches;
+  let index = 0;
+  let timer;
+  const question = node('h3', { class: 'starter-question' });
+  const options = node('ul', { class: 'starter-options' });
+  const useExample = link('套用这个示例', '/new');
+  const slide = node('div', { class: 'starter-slide stack' }, question, options, useExample);
+
+  function render() {
+    const example = starterExamples[index];
+    question.textContent = example.question;
+    options.replaceChildren(...example.options.map(label => node('li', {}, label)));
+    useExample.href = '/new?example=' + encodeURIComponent(example.id);
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    slide.setAttribute('aria-live', paused ? 'polite' : 'off');
+    if (!paused && !document.hidden) {
+      timer = setInterval(() => step(1), 5000);
+    }
+  }
+
+  function step(direction) {
+    index = (index + direction + starterExamples.length) % starterExamples.length;
+    render();
+  }
+
+  function updateToggle() {
+    toggle.textContent = paused ? '继续轮播' : '暂停轮播';
+  }
+
+  function manualStep(direction) {
+    paused = true;
+    updateToggle();
+    schedule();
+    step(direction);
+  }
+
+  const toggle = button('暂停轮播', () => {
+    paused = !paused;
+    updateToggle();
+    schedule();
+  }, 'secondary');
+  useExample.addEventListener('focus', () => {
+    paused = true;
+    updateToggle();
+    schedule();
+  });
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) paused = true;
+    updateToggle();
+    schedule();
+  });
+  document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('pagehide', () => clearInterval(timer));
+  window.addEventListener('pageshow', schedule);
+  render();
+  updateToggle();
+  schedule();
+  return node('section', { class: 'section stack starter-panel' }, node('h2', {}, '新手示例'), slide,
+    row(button('上一条', () => manualStep(-1), 'secondary'),
+      button('下一条', () => manualStep(1), 'secondary'), toggle));
+}
+
+async function homePage() {
+  const list = node('div', { 'aria-live': 'polite' }, '正在加载榜单…');
+  const kinds = [['popular', '热门'], ['discussed', '讨论'], ['latest', '最新']];
+  let selected = 'popular';
+  let rankings;
+  function renderRankings() {
+    if (!rankings) return;
+    const entries = rankings[selected];
+    if (!entries.length) {
+      list.replaceChildren(node('div', { class: 'ranking-empty stack' },
+        node('p', {}, '暂无公开题目'), row(link('发起一个选择', '/new'))));
+      return;
+    }
+    list.replaceChildren(node('ol', { class: 'ranking-list' }, entries.map((entry, index) => node('li', {},
+      node('a', { href: entry.path }, node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
+        node('span', { class: 'rank-title' }, entry.question),
+        entry.closed && node('span', { class: 'pill' }, '已结题'), node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
+  }
+  const filters = new Map(kinds.map(([kind, label]) => [kind, button(label, () => {
+    selected = kind;
+    for (const [key, control] of filters) control.setAttribute('aria-pressed', String(key === selected));
+    renderRankings();
+  }, 'secondary')]));
+  for (const [kind, control] of filters) control.setAttribute('aria-pressed', String(kind === selected));
+  root.replaceChildren(
+    node('div', { class: 'home-hero' },
+      node('div', { class: 'home-hero-content' },
+        heading('拿不准？帮我选。', '填两到四个选项，发给朋友，看看他们会怎么选。'),
+        row(link('发起一个选择', '/new'))),
+      node('div', { class: 'hero-options', 'aria-hidden': true },
+        node('span', { class: 'hero-option hero-option-a' }, 'A', node('small', {}, '火锅')),
+        node('span', { class: 'hero-option hero-option-b' }, 'B', node('small', {}, '烧烤')))),
+    node('div', { class: 'home-content' },
+      section(node('h2', {}, '公开榜单'), node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '榜单类型' }, [...filters.values()]), list),
+      starterCarousel())
+  );
+  async function load() {
+    try {
+      rankings = await api('/api/home/rankings');
+      renderRankings();
+    } catch {
+      const retry = button('重新加载', () => {
+        retry.disabled = true;
+        void load();
+      }, 'secondary');
+      list.replaceChildren(node('p', { class: 'hint' }, '榜单暂时无法加载。'), retry);
+    }
+  }
+  await load();
+}
+
+const pendingPublishKey = 'how-choose-pending-publish-v1';
+
+function readPendingPublish() {
+  try {
+    const attempt = JSON.parse(sessionStorage.getItem(pendingPublishKey));
+    const body = attempt?.body;
+    if (!/^[\w-]{16,100}$/.test(attempt?.uid || '') || typeof body?.question !== 'string' ||
+        typeof body.authorName !== 'string' || typeof body.publicListing !== 'boolean' ||
+        !Array.isArray(body.options) || body.options.length < 2 || body.options.length > 4 ||
+        !body.options.every(option => typeof option?.label === 'string' &&
+          (option.uploadId === undefined || /^[\w-]{32}$/.test(option.uploadId)))) return undefined;
+    return attempt;
+  } catch { return undefined; }
+}
+
+function savePendingPublish(attempt) {
+  try {
+    if (attempt) sessionStorage.setItem(pendingPublishKey, JSON.stringify(attempt));
+    else sessionStorage.removeItem(pendingPublishKey);
+  } catch { /* A restricted browser still supports retry within the page. */ }
+}
+
 function createPage() {
+  let attempt = readPendingPublish();
+  const starter = starterExamples.find(item => item.id === params.get('example'));
   const example = questionExamples[Math.floor(Math.random() * questionExamples.length)];
   const exampleHint = node('p', { id: 'question-example-hint', class: 'hint' }, '题目留空时，按 Tab 填入示例');
   const question = node('textarea', {
     rows: 2, required: true, placeholder: example, 'aria-describedby': exampleHint.id
   });
+  if (attempt || starter) {
+    question.value = attempt?.body.question || starter.question;
+    exampleHint.hidden = true;
+  }
   question.addEventListener('input', () => { exampleHint.hidden = Boolean(question.value.trim()); });
   question.addEventListener('keydown', event => {
     if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
@@ -100,6 +255,7 @@ function createPage() {
   const authorName = textInput({ placeholder: '例如 小林', autocomplete: 'nickname', 'aria-describedby': 'author-name-hint' });
   try { authorName.value = localStorage.getItem('how-choose-author-name') || ''; }
   catch { /* Storage can be blocked by the browser. */ }
+  if (attempt) authorName.value = attempt.body.authorName;
   const authorHint = node('p', { id: 'author-name-hint', class: 'hint' }, '昵称最多 30 字，打开参与链接的人可见。');
   const grid = node('div', { class: 'stack' });
   const mode = node('select', { onchange: () => update() },
@@ -108,13 +264,13 @@ function createPage() {
   const hint = node('p', { class: 'hint' });
   const notice = status();
   const slots = [];
-  let attempt;
+  if (attempt?.body.options.some(option => option.uploadId)) mode.value = 'image';
   let busy = false;
   function update() {
     const withImages = mode.value === 'image';
     grid.className = withImages ? 'grid' : 'stack';
     hint.textContent = withImages
-      ? '上传 2–4 张 JPEG、PNG 或 WebP 图片，每张最多 5 MB。请确认你有权分享图片，避免上传私人资料。参与链接可以转发。'
+      ? '上传 2–4 张 JPEG、PNG 或 WebP 图片，每张最多 ' + uploadLimitMb + ' MB。请确认你有权分享图片，避免上传私人资料。参与链接可以转发。'
       : '填写 2–4 个选项，每项最多 30 字。参与链接可以转发。';
     grid.replaceChildren(...slots.map(slot => slot.card));
     slots.forEach((slot, index) => {
@@ -126,7 +282,8 @@ function createPage() {
       slot.file.hidden = !withImages;
       slot.preview.hidden = !withImages || !slot.selected;
       slot.placeholder.hidden = !withImages || Boolean(slot.selected);
-      slot.placeholder.textContent = letter;
+      slot.placeholder.textContent = slot.uploadId ? '已上传' : letter;
+      slot.placeholder.classList.toggle('placeholder-uploaded', Boolean(slot.uploadId));
       slot.remove.disabled = slots.length <= 2;
     });
     add.hidden = slots.length === 4;
@@ -160,12 +317,34 @@ function createPage() {
     slots.push(slot);
     update();
   }
-  addSlot();
-  addSlot();
+  const initialOptions = attempt?.body.options || (starter?.options || ['', '']).map(label => ({ label }));
+  for (const option of initialOptions) {
+    addSlot();
+    const slot = slots.at(-1);
+    slot.label.value = option.label;
+    slot.uploadId = option.uploadId;
+  }
+  update();
+  const publicListing = node('input', { type: 'checkbox', 'aria-describedby': 'public-listing-hint' });
+  publicListing.checked = Boolean(attempt?.body.publicListing);
+  const publicHint = node('p', { id: 'public-listing-hint', class: 'hint' },
+    '勾选后，陌生人可以从首页榜单进入并参与投票。愿意公开题目、选项与发起人昵称时再勾选。');
   const publish = node('button', { type: 'submit' }, '发布选择题');
-  const fields = node('fieldset', { class: 'section stack' }, node('div', {}, field('想请朋友帮你选什么？', question), exampleHint), field('选项类型', mode), grid, row(add), hint,
-    node('div', {}, field('你的昵称（选填）', authorName), authorHint),
-    publish, notice);
+  const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
+    node('div', { class: 'form-block stack' }, field('想请朋友帮你选什么？', question), exampleHint),
+    node('div', { class: 'form-block stack' },
+      node('h2', {}, '候选选项'), field('选项类型', mode), hint, grid, row(add)),
+    node('div', { class: 'form-block stack' },
+      node('div', {}, field('你的昵称（选填）', authorName), authorHint),
+      node('div', {}, node('label', { class: 'row check-label' }, publicListing, '公开到首页'), publicHint)));
+  const recovery = node('p', { class: 'hint', role: 'status', hidden: true });
+  function showRecovery() {
+    fields.disabled = Boolean(attempt);
+    recovery.hidden = !attempt;
+    if (attempt) recovery.textContent = '尚未确认「' + attempt.body.question + '」是否发布。请重试这次提交，确认后即可获取链接。';
+    publish.textContent = attempt ? '重试发布原题' : '发布选择题';
+  }
+  showRecovery();
   const form = node('form', { onsubmit: async event => {
     event.preventDefault();
     if (busy) return;
@@ -173,26 +352,26 @@ function createPage() {
     await action(publish, notice, async () => {
       fields.disabled = true;
       try {
-        const draft = question.value.trim();
-        if (!draft || [...draft].length > 80) throw new Error('问题须为 1–80 字');
-        const name = authorName.value.trim();
-        if ([...name].length > 30) throw new Error('发起人昵称最多 30 字');
-        const withImages = mode.value === 'image';
-        for (const [index, slot] of slots.entries()) {
-          const label = '选项 ' + 'ABCD'[index];
-          if (withImages && (!slot.selected || slot.selected.size > 5 * 1024 * 1024)) throw new Error(label + '请选择一张不超过 5 MB 的图片');
-          if (!withImages && !slot.label.value.trim()) throw new Error('请填写' + label);
-          if ([...slot.label.value.trim()].length > 30) throw new Error(label + '的标签最多 30 字');
-        }
-        // After an ambiguous publish failure, resolve the original submission before sending another.
         if (!attempt) {
+          const draft = question.value.trim();
+          if (!draft || [...draft].length > 80) throw new Error('问题须为 1–80 字');
+          const name = authorName.value.trim();
+          if ([...name].length > 30) throw new Error('发起人昵称最多 30 字');
+          const withImages = mode.value === 'image';
+          for (const [index, slot] of slots.entries()) {
+            const label = '选项 ' + 'ABCD'[index];
+            if (withImages && (!slot.selected || slot.selected.size > uploadLimitMb * 1024 * 1024)) throw new Error(label + '请选择一张不超过 ' + uploadLimitMb + ' MB 的图片');
+            if (!withImages && !slot.label.value.trim()) throw new Error('请填写' + label);
+            if ([...slot.label.value.trim()].length > 30) throw new Error(label + '的标签最多 30 字');
+          }
           for (const slot of withImages ? slots : []) {
             if (!slot.uploadId) slot.uploadId = (await api('/api/uploads', { method: 'POST', body: slot.selected })).id;
           }
           attempt = {
             uid: crypto.randomUUID(),
-            body: { question: draft, authorName: name, source: params.get('from'), options: slots.map(slot => ({ uploadId: withImages ? slot.uploadId : undefined, label: slot.label.value })) }
+            body: { question: draft, authorName: name, publicListing: publicListing.checked, source: params.get('from'), options: slots.map(slot => ({ uploadId: withImages ? slot.uploadId : undefined, label: slot.label.value })) }
           };
+          savePendingPublish(attempt);
         }
         const result = await api('/api/polls', { method: 'POST', body: attempt.body, headers: { 'Idempotency-Key': attempt.uid } });
         try {
@@ -201,18 +380,27 @@ function createPage() {
         } catch { /* Publishing also works when storage is blocked. */ }
         for (const slot of slots) if (slot.url) URL.revokeObjectURL(slot.url);
         const management = '/manage/' + result.id + '#key=' + result.token;
+        const labels = attempt.body.options.map((slot, index) => slot.label.trim() || 'ABCD'[index]);
         root.replaceChildren(heading('题目发好了', '把参与链接发给朋友，另存管理链接供自己查看票数和结题。'),
-          section(copyField('参与链接', '/p/' + result.id), copyField('管理链接', management), row(link('进入管理页', management))));
+          section(node('h2', {}, attempt.body.question), node('ul', {}, labels.map(label => node('li', {}, label))),
+            copyField('参与链接', '/p/' + result.id), copyField('管理链接', management), row(link('进入管理页', management))));
+        savePendingPublish();
+        attempt = undefined;
       } catch (error) {
-        if (error.status === 400 && attempt) {
+        if (attempt && (error.status === 400 || error.status === 404)) {
           attempt = undefined;
+          savePendingPublish();
           for (const slot of slots) slot.uploadId = undefined;
+          update();
         }
         throw error;
-      } finally { fields.disabled = false; }
+      } finally {
+        showRecovery();
+      }
     });
     busy = false;
-  } }, fields);
+  }, class: 'create-form stack' }, fields, recovery,
+    node('div', { class: 'submit-row' }, publish, notice));
   root.replaceChildren(heading('发起一个选择', '聚餐、出游、送礼，有几个好选项就发来一起选。'), form);
 }
 
@@ -331,22 +519,22 @@ async function renderPoll() {
   if (manager && !key) throw new Error('请打开完整的管理链接');
   const data = await api(pollPath + (share ? '?share=' + encodeURIComponent(share) : ''));
   const notice = status();
-  const options = node('div', { class: data.options.some(option => option.hasImage) ? 'grid' : 'stack' }, data.options.map(option => {
+  const options = node('div', { class: 'poll-options ' + (data.options.some(option => option.hasImage) ? 'grid' : 'stack') }, data.options.map(option => {
     const selectable = data.total === undefined || (manager && !data.closed);
     const isFinal = option.id === data.final;
     const choice = node('input', { type: 'radio', name: 'choice', value: option.id, required: true });
-    return node(selectable ? 'label' : 'div', { class: 'card' },
+    return node(selectable ? 'label' : 'div', { class: 'card poll-option' },
       option.hasImage && node('img', { src: pollPath + '/images/' + option.id, alt: '选项 ' + option.label }),
       node('div', { class: 'card-body' }, node('span', { class: 'choice' }, selectable && choice, option.label,
         isFinal && node('span', { class: 'pill' }, '最终选择')),
-      data.total !== undefined && node('div', {}, node('p', {}, option.count + ' 票 · ' + option.percent + '%'),
+      data.total !== undefined && node('div', { class: 'vote-distribution' }, node('p', {}, option.count + ' 票 · ' + option.percent + '%'),
         node('progress', { max: 100, value: option.percent, 'aria-label': option.label + ' 得票比例' }))));
   }));
   const reason = node('textarea', { rows: 2 });
   const canVote = data.total === undefined;
   const canClose = manager && !data.closed;
   const submit = node('button', { type: 'submit' }, canClose ? '发布最终选择' : '提交投票');
-  const form = node('form', { class: 'section stack', onsubmit: event => {
+  const form = node('form', { class: 'section stack poll-form', onsubmit: event => {
     event.preventDefault();
     const choice = new FormData(form).get('choice');
     if (canClose && !confirm('结题后将停止投票并公开最终选择。')) return;
@@ -360,11 +548,13 @@ async function renderPoll() {
   data.total !== undefined && node('h2', {}, data.total ? '共 ' + data.total + ' 票' : '还没有投票'),
   options,
   canVote && field('投票理由（选填，最多 120 字）', reason),
-  canVote && node('p', { class: 'hint' }, '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。'),
-  (canVote || canClose) && row(submit),
+  canVote && node('p', { class: 'hint' }, data.aiEnabled ? '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。' : '理由将在结果页公开。请避免填写私人资料。'),
+  (canVote || canClose) && node('div', { class: 'submit-row' }, submit),
   notice);
-  const parts = [heading(data.question, data.closed ? '已结题 · ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '选一个你更支持的选项。' : '投票进行中'),
-    data.authorName && node('p', { class: 'hint' }, '由 ' + data.authorName + ' 发起'),
+  const parts = [node('div', { class: 'poll-heading stack' },
+    node('span', { class: 'pill poll-state' }, data.closed ? '已结题' : '投票进行中'),
+    heading(data.question, data.closed ? new Date(data.closed).toLocaleString('zh-CN') : canVote ? '选一个你更支持的选项。' : null),
+    data.authorName && node('p', { class: 'hint' }, '由 ' + data.authorName + ' 发起')),
     manager && leadingOption(data), form];
   if (data.reasons?.length) {
     parts.push(section(node('h2', {}, '朋友们的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
@@ -383,7 +573,16 @@ async function renderPoll() {
         root.replaceChildren(heading('题目已删除'), section(link('发起新题', '/new')));
       });
     }, 'danger');
-    parts.push(analysisPanel(data, 'judgment'), analysisPanel(data, 'feedback'), sharePanel(data, notice, renderPoll), section(row(remove)));
+    if (data.publicListing) {
+      const listingNotice = status();
+      const withdraw = button('撤下首页展示', () => action(withdraw, listingNotice, async () => {
+        await api(pollPath + '/public-listing', { method: 'DELETE' });
+        await renderPoll();
+      }), 'secondary');
+      parts.push(section(node('h2', {}, '首页展示'), node('p', { class: 'hint' }, '撤下后，已分享的参与链接仍然可用。'), row(withdraw), listingNotice));
+    }
+    if (data.aiEnabled) parts.push(analysisPanel(data, 'judgment'), analysisPanel(data, 'feedback'));
+    parts.push(sharePanel(data, notice, renderPoll), section(row(remove)));
   } else {
     parts.push(section(row(data.total !== undefined && link('我也发一个', '/new?from=' + encodeURIComponent(id)), reportControl())));
   }
@@ -420,12 +619,10 @@ try {
   else if (route === 'privacy') root.replaceChildren(heading('隐私说明'), section(
     node('p', {}, '我们记录题目、选填的发起人昵称、图片、选项、匿名浏览器标识、投票、可选理由和分享回访，用于展示结果、维持每浏览器一票和统计渠道。'),
     node('p', {}, '题目保留 30 天。删除或到期后链接立即失效，应用数据和图片在 7 天内清理。参与者可在结果页移除自己的理由，题主可用管理链接删除整题。'),
+    node('p', {}, '发题人可主动公开题目。公开后访客可从首页进入参与页，发题人可用管理链接撤下首页展示。'),
     node('p', {}, '如遇隐私或内容问题，请使用题目页的举报入口。')));
   else if (route === 's') throw new Error('分享入口已失效');
-  else root.replaceChildren(heading('拿不准？帮我选。', '填写两到四个选项，邀请朋友投一票，听听他们为什么这么选。'),
-    section(row(link('发起一个选择', '/new')), node('div', { class: 'grid', 'aria-hidden': true },
-      node('div', { class: 'card' }, node('div', { class: 'placeholder' }, 'A')),
-      node('div', { class: 'card' }, node('div', { class: 'placeholder alt' }, 'B')))));
+  else await homePage();
 } catch (error) {
   root.replaceChildren(heading(error.message), section(link('发起新题', '/new')));
 } finally {

@@ -26,7 +26,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   t.after(() => provider.close());
   await once(provider, 'listening');
   const child = spawn(process.execPath, ['server.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, OPERATOR_KEY: 'test-ops', PUBLIC_ORIGIN: '', OPENAI_API_KEY: 'fake', OPENAI_BASE_URL: 'http://127.0.0.1:' + provider.address().port },
+    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, OPERATOR_KEY: 'test-ops', PUBLIC_ORIGIN: '', ENABLE_AI: 'true', OPENAI_API_KEY: 'fake', OPENAI_BASE_URL: 'http://127.0.0.1:' + provider.address().port },
     stdio: ['ignore', 'pipe', 'inherit']
   });
   t.after(async () => {
@@ -92,6 +92,9 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   assert.deepEqual(a, b);
   const result = await (await owner(poll, 'GET', undefined, manage)).json();
   assert.equal(result.total, 1);
+  assert.equal(result.publicListing, false);
+  const rankings = async () => (await (await visitor('/api/home/rankings')).json());
+  assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [] });
   assert.equal(result.reasons[0].reason, '<script>文本</script>');
   assert.equal(result.channels.find(metric => metric.kind === 'vote' && metric.channel === 'wechat').n, 1);
   assert.equal((await visitor(poll + '/votes/' + a.id + '/reason', 'DELETE')).status, 403);
@@ -133,6 +136,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   textDraft.authorName = '名'.repeat(31);
   assert.equal((await owner('/api/polls', 'POST', textDraft, textHeaders)).status, 400);
   textDraft.authorName = ' 小林 ';
+  textDraft.publicListing = true;
   const textResponse = await owner('/api/polls', 'POST', textDraft, textHeaders);
   assert.equal(textResponse.status, 201);
   const textPoll = await textResponse.json();
@@ -142,6 +146,10 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   const choice = choices[1].id;
   assert.equal((await voter(textPath + '/images/' + choice)).status, 404);
   const textManage = { Authorization: 'Bearer ' + textPoll.token };
+  const listing = { question: '周末去哪儿？', path: '/p/' + textPoll.id, closed: false };
+  assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [listing] });
+  assert.equal((await (await owner(textPath, 'GET', undefined, textManage)).json()).publicListing, true);
+  assert.equal((await visitor(textPath + '/public-listing', 'DELETE')).status, 403);
   const judgmentPath = textPath + '/ai/judgment';
   assert.equal((await voter(judgmentPath, 'POST', { consent: true })).status, 403);
   assert.equal((await owner(judgmentPath, 'POST', {}, textManage)).status, 400);
@@ -155,6 +163,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   const ballot = await voter(textPath + '/votes', 'POST', { choice, reason: '想安静读书 test@example.com' });
   assert.equal(ballot.status, 200);
   const voteId = (await ballot.json()).id;
+  assert.deepEqual(await rankings(), { popular: [listing], discussed: [listing], latest: [listing] });
   assert.equal((await (await owner(textPath, 'GET', undefined, textManage)).json()).ai.find(item => item.kind === 'feedback').stale, true);
   const summary = await (await summarize()).json();
   assert.equal(summary.total, 1);
@@ -167,5 +176,10 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   assert.equal(textResult.authorName, '小林');
   assert.equal(textResult.ai, undefined);
   assert.equal(textResult.options[1].count, 1);
+  const closedListing = { ...listing, closed: true };
+  assert.deepEqual(await rankings(), { popular: [closedListing], discussed: [], latest: [closedListing] });
+  assert.equal((await owner(textPath + '/public-listing', 'DELETE', undefined, textManage)).status, 204);
+  assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [] });
+  assert.equal((await visitor(textPath)).status, 200);
 
 });
