@@ -186,7 +186,7 @@ async function homePage() {
   root.replaceChildren(
     node('div', { class: 'home-hero' },
       node('div', { class: 'home-hero-content' },
-        heading('拿不准？问问朋友', '写下你在纠结的选项，发给朋友投一票。'),
+        heading('拿不准？听听大家怎么选', '发个问题，让看到它的人投票、说说理由。'),
         row(link('发个问题', '/new'))),
       node('div', { class: 'hero-options', 'aria-hidden': true },
         node('span', { class: 'hero-option hero-option-a' }, 'A', node('small', {}, '火锅')),
@@ -331,7 +331,7 @@ function createPage() {
     '开启后，首页访客也能打开这道题，看到题目、选项和你填写的昵称。');
   const publish = node('button', { type: 'submit' }, '发布问题');
   const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
-    node('div', { class: 'form-block stack' }, field('想请朋友帮你选什么？', question), exampleHint),
+    node('div', { class: 'form-block stack' }, field('你想让大家帮你选什么？', question), exampleHint),
     node('div', { class: 'form-block stack' },
       node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
     node('div', { class: 'form-block stack' },
@@ -381,7 +381,8 @@ function createPage() {
         for (const slot of slots) if (slot.url) URL.revokeObjectURL(slot.url);
         const management = '/manage/' + result.id + '#key=' + result.token;
         const labels = attempt.body.options.map((slot, index) => slot.label.trim() || 'ABCD'[index]);
-        root.replaceChildren(heading('发好了', '把投票链接发给朋友。管理链接留给自己，用来查看结果、公布选择或删除题目。'),
+        const audienceHint = attempt.body.publicListing ? '这道题也会展示在首页，让更多人看见并投票。' : '';
+        root.replaceChildren(heading('发好了', '分享投票链接，让更多人参与。' + audienceHint + '管理链接留给自己，用来查看结果、公布选择或删除题目。'),
           section(node('h2', {}, attempt.body.question), node('ul', {}, labels.map(label => node('li', {}, label))),
             copyField('投票链接', '/p/' + result.id), copyField('管理链接', management), row(link('去管理这道题', management))));
         savePendingPublish();
@@ -401,7 +402,7 @@ function createPage() {
     busy = false;
   }, class: 'create-form stack' }, fields, recovery,
     node('div', { class: 'submit-row' }, publish, notice));
-  root.replaceChildren(heading('发个问题', '有几种想法拿不准？写下来请朋友帮你选。'), form);
+  root.replaceChildren(heading('发个问题', '写下你纠结的事，邀请大家帮你选。发布后可以分享链接，也可以展示在首页，听听更多人的想法。'), form);
 }
 
 function reportControl() {
@@ -425,7 +426,7 @@ function sharePanel(data, notice, refresh) {
     await api(pollPath + '/share-links', { method: 'POST', body: { channel: 'wechat' } });
     await refresh();
   }));
-  const nodes = [node('h2', {}, '分享给朋友'), row(generate), copyField('投票链接', '/p/' + id)];
+  const nodes = [node('h2', {}, '分享投票链接'), row(generate), copyField('投票链接', '/p/' + id)];
   for (const share of data.shares.filter(item => !item.revoked)) {
     const revoke = button('停用这个链接', () => {
       if (confirm('停用后，收到这个链接的人就打不开了。')) void action(revoke, notice, async () => {
