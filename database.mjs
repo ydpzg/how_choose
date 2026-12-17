@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS analyses (
   poll TEXT REFERENCES polls(id) ON DELETE CASCADE, kind TEXT, version TEXT, result TEXT,
   PRIMARY KEY(poll, kind)
 );
+CREATE TABLE IF NOT EXISTS account_login_attempts (
+  digest TEXT PRIMARY KEY, email_digest TEXT NOT NULL, return_path TEXT NOT NULL, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS account_login_attempts_expiry ON account_login_attempts(expires);
 CREATE TABLE IF NOT EXISTS account_sessions (
   digest TEXT PRIMARY KEY, account_id TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL
 );
@@ -115,7 +119,7 @@ export async function openDatabase(file, connectionString) {
     await client.query('ALTER TABLE polls ADD COLUMN IF NOT EXISTS account_id TEXT');
     await client.query('CREATE INDEX IF NOT EXISTS polls_account ON polls(account_id, created) WHERE account_id IS NOT NULL');
     await client.query('CREATE INDEX IF NOT EXISTS polls_public ON polls(created, id) WHERE public_listing = 1');
-    for (const table of ['polls', 'images', 'shares', 'votes', 'events', 'reports', 'analyses', 'limits', 'account_sessions']) {
+    for (const table of ['polls', 'images', 'shares', 'votes', 'events', 'reports', 'analyses', 'limits', 'account_sessions', 'account_login_attempts']) {
       await client.query('ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY');
     }
   });

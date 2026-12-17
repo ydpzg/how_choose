@@ -1,26 +1,27 @@
 # 邮箱登录与题目归属
 
-浏览、发题和投票仍可匿名完成。题主可以在「我的题目」用邮箱验证码登录。登录后发布的题目自动加进账号，可在其他设备登录同一邮箱后继续管理。投票仍以浏览器为单位，同一浏览器登录或退出不会重置投票。
+浏览、发题和投票仍可匿名完成。题主可以在「我的题目」用邮箱验证码或邮件登录链接登录。登录后发布的题目自动加进账号，可在其他设备登录同一邮箱后继续管理。投票仍以浏览器为单位，同一浏览器登录或退出不会重置投票。
 
 ## 旧题与管理权限
 
 - 旧题和匿名创建的新题继续使用原管理链接。已有链接的凭证、匿名 Cookie 和数据无需迁移。
 - 在原管理链接打开的界面登录，再主动选择「加进我的题目」，即可认领尚未绑定账号的题。一道题只能属于一个账号，其他账号即使持有旧链接也无法重新认领。匿名浏览器标识和填写的昵称不用于自动认领。
 - 账号页面最多列出最近 100 道尚可管理的题。列表链接不附管理令牌。旧链接继续依原权限工作，请单独保存。
-- 邮箱只用于验证码登录和题主管理。首页榜单、投票页、分享预览及站点地图不公开邮箱或 Supabase 用户 ID。
+- 邮箱只用于发送登录邮件和题主管理。首页榜单、投票页、分享预览及站点地图不公开邮箱或 Supabase 用户 ID。
 
 ## Supabase 和 Vercel 配置
 
-1. 在 Supabase 开启 Email 登录。设置 Site URL 为正式站点地址。
-2. 在 Supabase 的 Confirm sign up 与 Magic link or OTP 模板中用 `{{ .Token }}` 显示验证码。建议为真实试用配置自定义 SMTP，并按实际邮件模板确认登录入口收得到数字验证码。[邮箱验证码配置](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [SMTP 配置](https://supabase.com/docs/guides/auth/auth-smtp)
+1. 在 Supabase 开启 Email 登录。将 Site URL 设为正式站点地址。进入 Authentication 的 URL Configuration，把正式站点的完整 `/auth/callback` 地址加入 Redirect URLs，例如 `https://how-choose.vercel.app/auth/callback`。每个已配置的预览环境使用自己的回跳地址。 [Supabase 重定向配置](https://supabase.com/docs/guides/auth/redirect-urls)
+2. 要发送数字验证码，在 Supabase 的 Confirm sign up 与 Magic link or OTP 两个模板中使用 `{{ .Token }}`，去掉 `{{ .ConfirmationURL }}`。如果保留邮件链接，确保模板使用 Supabase 提供的确认链接，点击后落到 `/auth/callback`。正式试用可配置自定义 SMTP。[邮箱验证码配置](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [SMTP 配置](https://supabase.com/docs/guides/auth/auth-smtp)
 3. 在 Vercel Production 设置 `SUPABASE_URL` 为项目 API URL，设置 `SUPABASE_ANON_KEY` 为该项目的 publishable key 或旧版 anon key。后端在服务端读取这些值。测试和预览使用独立 Supabase 项目。 [生产环境配置](deployment.md)
 4. 重新部署。应用会在启动时为 SQLite 和 Postgres 增加可空的题主账号字段以及登录会话表。缺少两个配置项中的任意一项时，邮箱登录页显示暂未开放，匿名路径继续可用。
 
-服务端向 Supabase 发送邮箱及验证码，验证成功后签发产品自己的随机会话标识。HTTPS 上通过 `Secure`、`HttpOnly` 和 `SameSite=Lax` Cookie 传递，数据库只保存标识摘要、账号 ID、邮箱及过期时间。不保存或返回 Supabase 的访问令牌或刷新令牌。会话最长七天，退出会撤销当前会话。Supabase 端账号停用不会立即撤销应用已经签发的会话，必要时由运营在数据库清理对应账号的应用会话。过期会话随定时清理移除。
+发送登录邮件后，应用以同一浏览器中的短期 Cookie 匹配此次登录。服务器保存到期时间、邮箱和随机登录标识的摘要及站内返回路径，15 分钟过期，成功后只能使用一次。数字验证码和邮件链接都要通过 Supabase `/auth/v1/user` 验证账号，并与申请登录时的邮箱匹配。链接中的令牌先从浏览器地址移除，随后提交应用服务器完成验证。服务器验证成功才签发自己的随机会话标识。HTTPS 上通过 `Secure`、`HttpOnly` 和 `SameSite=Lax` Cookie 传递，数据库只保存标识摘要、账号 ID、邮箱及过期时间。应用不保存或记录 Supabase 的访问令牌与刷新令牌。会话最长七天，退出会撤销当前会话。Supabase 端账号停用不会立即撤销应用已经签发的会话，必要时由运营在数据库清理对应账号的应用会话。过期会话随定时清理移除。
 
 ## 验收清单
 
-- 初次用外部邮箱获取验证码，核对注册模板。退出后用同一邮箱再次获取验证码，核对登录模板。
+- 初次用外部邮箱发送登录邮件，核对注册模板。退出后用同一邮箱再次发送，核对登录模板。
+- 使用链接时，从申请登录的浏览器打开，确认完成登录且地址中没有令牌。若误用其他浏览器，在该浏览器重新发送登录邮件。先前发到首页的链接只有在浏览器仍存在对应登录申请时才可恢复，旧邮件打不开时重新发送。
 - 输入错误或过期验证码，确认无法登录。用正确验证码登录，发布一道题。
 - 用第二台设备或独立浏览器登录同一邮箱，打开「我的题目」并公布选择。其他账号的列表看不到该题，也不能使用无凭证的管理地址。
 - 从原匿名管理链接认领一道旧题，确认账号可以跨设备打开，原管理链接仍能使用。另一账号不能抢占已绑定的题。

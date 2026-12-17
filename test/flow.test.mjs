@@ -14,27 +14,36 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   const provider = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    const body = JSON.parse(Buffer.concat(chunks));
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks)) : {};
     if (request.url.startsWith('/auth/v1/')) {
       assert.equal(request.headers.apikey, 'test-anon');
+      const url = new URL(request.url, 'http://test.local');
+      const tokenFor = email => email === 'owner@example.com' ? 'test.owner.token' : 'test.outsider.token';
       response.setHeader('Content-Type', 'application/json');
-      if (request.url.endsWith('/otp')) {
+      if (url.pathname.endsWith('/otp')) {
         assert.equal(body.create_user, true);
+        assert.match(url.searchParams.get('redirect_to'), /^http:\/\/127\.0\.0\.1:\d+\/auth\/callback$/);
         return response.end('{}');
+      }
+      if (url.pathname.endsWith('/user')) {
+        assert.equal(request.method, 'GET');
+        const token = request.headers.authorization?.replace(/^Bearer /, '');
+        const email = ['owner@example.com', 'outsider@example.com'].find(address => tokenFor(address) === token);
+        if (!email) {
+          response.statusCode = 401;
+          return response.end('{}');
+        }
+        const id = email === 'owner@example.com'
+          ? '1db03164-2ccb-4efd-9c87-f048b617cd31'
+          : '370dea1b-0aa7-4267-a23d-0496ec930020';
+        return response.end(JSON.stringify({ id, email, email_confirmed_at: new Date().toISOString() }));
       }
       assert.equal(body.type, 'email');
       if (body.token !== '123456') {
         response.statusCode = 403;
         return response.end('{}');
       }
-      const id = body.email === 'owner@example.com'
-        ? '1db03164-2ccb-4efd-9c87-f048b617cd31'
-        : '370dea1b-0aa7-4267-a23d-0496ec930020';
-      return response.end(JSON.stringify({
-        access_token: 'fake-provider-token',
-        refresh_token: 'fake-provider-refresh-token',
-        user: { id, email: body.email }
-      }));
+      return response.end(JSON.stringify({ access_token: tokenFor(body.email), refresh_token: 'fake-provider-refresh-token' }));
     }
     const input = JSON.parse(body.messages[1].content[0].text);
     calls.push(input);
@@ -261,15 +270,43 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     assert.equal((await visitor(textPath + '?manage=1')).status, 401);
     const email = 'owner@example.com';
     assert.equal((await owner('/api/auth/otp', 'POST', { email }, { Origin: 'http://other.test' })).status, 403);
-    assert.equal((await owner('/api/auth/otp', 'POST', { email })).status, 204);
-    assert.equal((await owner('/api/auth/verify', 'POST', { email, code: '000000' })).status, 400);
-    async function authenticate(address) {
+    const readCookie = (response, name) => response.headers.getSetCookie().find(value => value.startsWith(name + '='));
+    async function requestEmail(address, returnTo) {
       const browserCookie = (await fetch(origin + '/account')).headers.get('set-cookie').split(';')[0];
-      const signIn = await owner('/api/auth/verify', 'POST', { email: address, code: '123456' }, { Cookie: browserCookie });
-      assert.equal(signIn.status, 204);
-      const session = signIn.headers.get('set-cookie');
+      const sent = await owner('/api/auth/otp', 'POST', { email: address, returnTo }, { Cookie: browserCookie });
+      assert.equal(sent.status, 204);
+      const pendingCookie = readCookie(sent, 'hc_email_link');
+      assert.match(pendingCookie, /HttpOnly; SameSite=Lax/);
+      return { browserCookie, pendingCookie: pendingCookie.split(';')[0] };
+    }
+    const challenge = await requestEmail(email, 'https://other.test');
+    const linkCookies = { Cookie: challenge.browserCookie + '; ' + challenge.pendingCookie };
+    assert.equal((await owner('/api/auth/verify', 'POST', { email, code: '000000' })).status, 403);
+    assert.equal((await owner('/api/auth/verify', 'POST', { email, code: '000000' }, linkCookies)).status, 400);
+    assert.equal((await owner('/api/auth/verify', 'POST', { email: 'outsider@example.com', code: '123456' }, linkCookies)).status, 403);
+    assert.equal((await owner('/api/auth/callback', 'POST', { accessToken: 'test.owner.token' })).status, 403);
+    assert.equal((await owner('/api/auth/callback', 'POST', { accessToken: 'invalid' }, linkCookies)).status, 400);
+    assert.equal((await owner('/api/auth/callback', 'POST', { accessToken: 'test.invalid.token' }, linkCookies)).status, 400);
+    assert.equal((await owner('/api/auth/callback', 'POST', { accessToken: 'test.outsider.token' }, linkCookies)).status, 403);
+    const callbackPage = await owner('/auth/callback');
+    assert.match(callbackPage.headers.get('x-robots-tag'), /noindex/);
+    assert.match(callbackPage.headers.get('cache-control'), /no-store/);
+    const linkSignIn = await owner('/api/auth/callback', 'POST', { accessToken: 'test.owner.token' }, linkCookies);
+    assert.equal(linkSignIn.status, 200);
+    assert.deepEqual(await linkSignIn.json(), { returnTo: '/account' });
+    assert.match(readCookie(linkSignIn, 'hc_session'), /HttpOnly; SameSite=Lax/);
+    assert.equal((await owner('/api/auth/callback', 'POST', { accessToken: 'test.owner.token' }, linkCookies)).status, 403);
+    async function authenticate(address, useLink = false) {
+      const { browserCookie, pendingCookie } = await requestEmail(address, '/new');
+      const cookies = { Cookie: browserCookie + '; ' + pendingCookie };
+      const signIn = useLink
+        ? await owner('/api/auth/callback', 'POST', { accessToken: 'test.owner.token' }, cookies)
+        : await owner('/api/auth/verify', 'POST', { email: address, code: '123456' }, cookies);
+      assert.equal(signIn.status, useLink ? 200 : 204);
+      if (useLink) assert.deepEqual(await signIn.json(), { returnTo: '/new' });
+      const session = readCookie(signIn, 'hc_session');
       assert.match(session, /HttpOnly; SameSite=Lax/);
-      assert.ok(!session.includes('fake-provider-token'));
+      assert.ok(!session.includes('test.owner.token') && !session.includes('fake-provider-refresh-token'));
       const Cookie = browserCookie + '; ' + session.split(';')[0];
       return (path, method, body, more = {}) => owner(path, method, body, { Cookie, ...more });
     }
@@ -283,7 +320,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     }, { 'Idempotency-Key': 'account-poll-creation' })).json();
     assert.equal(created.accountOwned, true);
     const createdPath = '/api/polls/' + created.id;
-    const secondDevice = await authenticate(email);
+    const secondDevice = await authenticate(email, true);
     const mine = await (await secondDevice('/api/account/polls')).json();
     assert.deepEqual(new Set(mine.polls.map(item => item.id)), new Set([textPoll.id, created.id]));
     assert.ok(!JSON.stringify(mine).includes(textPoll.token));

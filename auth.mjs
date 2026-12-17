@@ -1,9 +1,11 @@
 const sessionLifetime = 7 * 86400000;
 const cookieName = 'hc_session';
+const linkCookie = 'hc_email_link';
+const linkLifetime = 15 * 60 * 1000;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const subjectPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
-export function registerAccounts(app, { get, all, run, atomic, fail, random, hash, sign }) {
+export function registerAccounts(app, { get, all, run, atomic, fail, random, hash, sign, equal, callbackUrl }) {
   const origin = process.env.SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY;
   const enabled = Boolean(origin && anonKey);
@@ -12,6 +14,7 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
     httpOnly: true, sameSite: 'lax', secure: req.secure || process.env.PUBLIC_ORIGIN?.startsWith('https:'),
     path: '/'
   });
+  const linkCookieValue = req => /(?:^|;\s*)hc_email_link=([\w-]{32})(?:;|$)/.exec(req.get('cookie') || '')?.[1];
   const cookieValue = req => /(?:^|;\s*)hc_session=([\w-]{32})(?:;|$)/.exec(req.get('cookie') || '')?.[1];
   async function load(req, res, next) {
     const token = enabled && cookieValue(req);
@@ -42,12 +45,18 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
       if (count > maximum) fail(429, '操作太频繁，请过几分钟再试。');
     }
   }
-  async function request(path, payload) {
+  async function request(path, { payload, token, redirectTo } = {}) {
+    const url = new URL(path, authBase);
+    if (redirectTo) url.searchParams.set('redirect_to', redirectTo);
     try {
-      return await fetch(new URL(path, authBase), {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      return await fetch(url, {
+        method: payload ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(8000),
+        headers: {
+          apikey: anonKey,
+          ...(payload && { 'Content-Type': 'application/json' }),
+          ...(token && { Authorization: 'Bearer ' + token })
+        },
+        body: payload && JSON.stringify(payload)
       });
     } catch {
       fail(503, '登录服务暂时无法连接，请稍后再试。');
@@ -58,6 +67,44 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
     if (response.status >= 500 || response.status === 401) fail(503, '登录服务暂时不可用，请稍后再试。');
   }
 
+  const emailDigest = email => sign('account-email:' + email);
+
+  async function pendingAttempt(req) {
+    const token = linkCookieValue(req);
+    const attempt = token && await get('SELECT digest, email_digest, return_path FROM account_login_attempts WHERE digest=? AND expires>?',
+      hash(token), Date.now());
+    if (!attempt) fail(403, '请在发送登录邮件的浏览器里操作，或在当前浏览器重新发送。');
+    return attempt;
+  }
+
+  async function providerUser(token) {
+    const response = await request('user', { token });
+    if (response.status !== 401) upstreamError(response);
+    if (!response.ok) fail(400, '登录信息无效或已过期，请重新发送登录邮件。');
+    const user = await response.json();
+    const email = typeof user.email === 'string' ? user.email.toLowerCase() : '';
+    if (!subjectPattern.test(user.id || '') || !emailPattern.test(email) || !user.email_confirmed_at) {
+      fail(403, '登录邮箱无法确认，请重新发送登录邮件。');
+    }
+    return { id: user.id, email };
+  }
+
+  async function startSession(req, res, user, attempt) {
+    if (!equal(attempt.email_digest, emailDigest(user.email))) fail(403, '登录邮件与刚才填写的邮箱不匹配。');
+    const session = random();
+    await atomic(async () => {
+      const consumed = await get('DELETE FROM account_login_attempts WHERE digest=? AND expires>? RETURNING digest',
+        attempt.digest, Date.now());
+      if (!consumed) fail(403, '这次登录已失效，请重新发送登录邮件。');
+      const previous = cookieValue(req);
+      if (previous) await run('DELETE FROM account_sessions WHERE digest=?', hash(previous));
+      await run('INSERT INTO account_sessions (digest, account_id, email, expires) VALUES (?, ?, ?, ?)',
+        hash(session), user.id, user.email, Date.now() + sessionLifetime);
+    });
+    res.clearCookie(linkCookie, cookies(req));
+    res.cookie(cookieName, session, { ...cookies(req), maxAge: sessionLifetime });
+  }
+
   app.get('/api/account', load, (req, res) => {
     res.json({ enabled, email: req.account?.email ?? null });
   });
@@ -65,9 +112,18 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
     requireEnabled();
     const email = address(req.body?.email);
     await limit(req, 'send', email, 3, 12);
-    const response = await request('otp', { email, create_user: true });
+    const response = await request('otp', { payload: { email, create_user: true }, redirectTo: callbackUrl(req) });
     upstreamError(response);
-    if (!response.ok) fail(400, '验证码未能发送，请检查邮箱地址或稍后再试。');
+    if (!response.ok) fail(400, '登录邮件未能发送，请检查邮箱地址或稍后再试。');
+    const pending = random();
+    const returnPath = req.body?.returnTo === '/new' ? '/new' : '/account';
+    await atomic(async () => {
+      const previous = linkCookieValue(req);
+      if (previous) await run('DELETE FROM account_login_attempts WHERE digest=?', hash(previous));
+      await run('INSERT INTO account_login_attempts (digest, email_digest, return_path, expires) VALUES (?, ?, ?, ?)',
+        hash(pending), emailDigest(email), returnPath, Date.now() + linkLifetime);
+    });
+    res.cookie(linkCookie, pending, { ...cookies(req), maxAge: linkLifetime });
     res.sendStatus(204);
   });
   app.post('/api/auth/verify', async (req, res) => {
@@ -75,28 +131,37 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
     const email = address(req.body?.email);
     const token = req.body?.code;
     if (typeof token !== 'string' || !/^\d{6,10}$/.test(token)) fail(400, '请填写邮件中的数字验证码。');
+    const attempt = await pendingAttempt(req);
+    if (!equal(attempt.email_digest, emailDigest(email))) fail(403, '验证码与刚才填写的邮箱不匹配。');
     await limit(req, 'verify', email, 10, 30);
-    const response = await request('verify', { email, token, type: 'email' });
+    const response = await request('verify', { payload: { email, token, type: 'email' } });
     upstreamError(response);
     if (!response.ok) fail(400, '验证码无效或已过期，请重试或重新获取。');
     const data = await response.json();
-    if (!data.access_token || !subjectPattern.test(data.user?.id || '') || data.user?.email?.toLowerCase() !== email) {
-      fail(503, '暂时无法确认登录，请稍后再试。');
-    }
-    const session = random();
-    await atomic(async () => {
-      const previous = cookieValue(req);
-      if (previous) await run('DELETE FROM account_sessions WHERE digest=?', hash(previous));
-      await run('INSERT INTO account_sessions (digest, account_id, email, expires) VALUES (?, ?, ?, ?)',
-        hash(session), data.user.id, email, Date.now() + sessionLifetime);
-    });
-    res.cookie(cookieName, session, { ...cookies(req), maxAge: sessionLifetime });
+    if (typeof data.access_token !== 'string' || !data.access_token) fail(503, '暂时无法确认登录，请稍后再试。');
+    await startSession(req, res, await providerUser(data.access_token), attempt);
     res.sendStatus(204);
+  });
+  app.post('/api/auth/callback', async (req, res) => {
+    requireEnabled();
+    const token = req.body?.accessToken;
+    if (typeof token !== 'string' || token.length > 8192 || !/^[\w=-]+\.[\w=-]+\.[\w=-]+$/.test(token)) {
+      fail(400, '这个登录链接无效，请重新发送登录邮件。');
+    }
+    const attempt = await pendingAttempt(req);
+    await limit(req, 'link', attempt.email_digest, 10, 30);
+    await startSession(req, res, await providerUser(token), attempt);
+    res.json({ returnTo: attempt.return_path });
   });
   app.post('/api/auth/logout', async (req, res) => {
     const token = cookieValue(req);
-    if (token) await run('DELETE FROM account_sessions WHERE digest=?', hash(token));
+    const pending = linkCookieValue(req);
+    await atomic(async () => {
+      if (token) await run('DELETE FROM account_sessions WHERE digest=?', hash(token));
+      if (pending) await run('DELETE FROM account_login_attempts WHERE digest=?', hash(pending));
+    });
     res.clearCookie(cookieName, cookies(req));
+    res.clearCookie(linkCookie, cookies(req));
     res.sendStatus(204);
   });
   app.get('/api/account/polls', load, async (req, res) => {

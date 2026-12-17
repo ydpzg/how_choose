@@ -39,6 +39,7 @@ async function clean() {
     await run('DELETE FROM images WHERE poll IS NULL AND created < ?', now - day);
     await run("DELETE FROM polls WHERE expires < ? OR (removal = 'delete' AND removed < ?) OR (removal = 'moderation' AND removed < ?)", now - 7 * day, now - 7 * day, now - 30 * day);
     await run('DELETE FROM account_sessions WHERE expires<=?', now);
+    await run('DELETE FROM account_login_attempts WHERE expires<=?', now);
     await run('DELETE FROM limits WHERE "window" < ?', Math.floor(now / 600000) - 1);
   });
 }
@@ -110,7 +111,10 @@ app.use(async (req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '32kb' }));
-const accounts = registerAccounts(app, { get, all, run, atomic, fail, random, hash, sign });
+const accounts = registerAccounts(app, {
+  get, all, run, atomic, fail, random, hash, sign, equal,
+  callbackUrl: req => seo.url(req, '/auth/callback')
+});
 app.use('/api/polls', accounts.load);
 
 async function poll(id) {
@@ -527,6 +531,7 @@ app.get('/manage/:id', async (req, res) => {
   seo.utility(req, res, '管理问题', '通过你保存的管理链接查看结果、公布选择或删除问题。');
 });
 app.get('/new', (req, res) => seo.utility(req, res, '发个问题', '填写问题和选项。你可以分享投票链接，也可以在首页展示，让看到的人参与。', '/new'));
+app.get('/auth/callback', (req, res) => seo.utility(req, res, '邮箱登录', '正在确认你的登录链接。'));
 app.get('/account', (req, res) => seo.utility(req, res, '我的题目', '用邮箱验证码登录后，可以跨设备管理你的题目。', '/account'));
 app.get('/ops', (req, res) => seo.utility(req, res, '处理举报', '供运营人员查看和处理收到的举报。'));
 app.get('/privacy', (req, res) => seo.utility(req, res, '隐私说明', '了解投票、公开展示和分享中会用到哪些信息。', '/privacy'));

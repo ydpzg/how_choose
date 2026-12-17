@@ -1,8 +1,17 @@
 const root = document.querySelector('#app');
 const uploadLimitMb = Number(document.querySelector('meta[name=upload-limit-mb]')?.content || 5);
 const params = new URLSearchParams(location.search);
-const key = new URLSearchParams(location.hash.slice(1)).get('key');
+const fragment = new URLSearchParams(location.hash.slice(1));
+const key = fragment.get('key');
 const [, route, id] = location.pathname.split('/');
+const emailCallback = (route === 'auth' && id === 'callback') || (!route && fragment.has('access_token'));
+const callbackType = emailCallback ? fragment.get('type') : null;
+let callbackToken = emailCallback ? fragment.get('access_token') : null;
+const callbackError = emailCallback && (fragment.has('error') || fragment.has('error_code') ||
+  params.has('error') || params.has('error_code'));
+if (emailCallback) history.replaceState(null, '', '/auth/callback');
+fragment.delete('access_token');
+fragment.delete('refresh_token');
 const manager = route === 'manage';
 const pollPath = '/api/polls/' + encodeURIComponent(id || '');
 const share = params.get('share');
@@ -624,7 +633,7 @@ function emailLogin(onSignedIn) {
   const delivery = node('p', { class: 'hint', role: 'status' });
   const codeField = field('邮件验证码', code);
   const login = node('button', { type: 'submit' }, '登录');
-  const send = button('获取验证码', () => {
+  const send = button('发送登录邮件', () => {
     if (!email.reportValidity()) return;
     void action(send, notice, async () => {
       email.readOnly = true;
@@ -635,8 +644,8 @@ function emailLogin(onSignedIn) {
         code.disabled = false;
         login.hidden = false;
         changeEmail.hidden = false;
-        send.textContent = '重新获取验证码';
-        delivery.textContent = '验证码已发送，请查看邮箱。';
+        send.textContent = '重新发送登录邮件';
+        delivery.textContent = '请查收登录邮件。如果收到验证码，在这里输入。如果收到登录链接，请用当前浏览器打开。';
         code.focus();
       } finally {
         email.readOnly = !code.disabled;
@@ -651,7 +660,7 @@ function emailLogin(onSignedIn) {
     codeField.hidden = true;
     login.hidden = true;
     changeEmail.hidden = true;
-    send.textContent = '获取验证码';
+    send.textContent = '发送登录邮件';
     delivery.textContent = '';
     notice.textContent = '';
     email.focus();
@@ -668,6 +677,24 @@ function emailLogin(onSignedIn) {
       await onSignedIn();
     });
   } }, field('邮箱', email), row(send, changeEmail), delivery, codeField, login, notice);
+}
+
+async function completeEmailLink() {
+  root.replaceChildren(heading('邮箱登录', '正在确认你的登录链接。'));
+  const accessToken = callbackToken;
+  callbackToken = null;
+  const acceptedType = !callbackType || ['magiclink', 'signup', 'email'].includes(callbackType);
+  if (callbackError || !accessToken || !acceptedType) {
+    root.replaceChildren(heading('这个登录链接无效或已过期。'), section(link('重新发送登录邮件', '/account')));
+    return;
+  }
+  try {
+    const result = await api('/api/auth/callback', { method: 'POST', body: { accessToken } });
+    location.replace(result.returnTo === '/new' ? '/new' : '/account');
+  } catch (error) {
+    const message = error.status && error.status < 500 ? error.message : '暂时无法确认登录，请重新发送登录邮件。';
+    root.replaceChildren(heading(message), section(link('重新发送登录邮件', '/account')));
+  }
 }
 
 async function accountPage() {
@@ -720,7 +747,8 @@ function operations() {
 }
 
 try {
-  if (route === 'new') createPage();
+  if (emailCallback) await completeEmailLink();
+  else if (route === 'new') createPage();
   else if (route === 'p' || manager) await renderPoll();
   else if (route === 'account') await accountPage();
   else if (route === 'ops') operations();
