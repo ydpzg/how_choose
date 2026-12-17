@@ -382,7 +382,8 @@ function createPage() {
         const management = '/manage/' + result.id + '#key=' + result.token;
         const labels = attempt.body.options.map((slot, index) => slot.label.trim() || 'ABCD'[index]);
         const audienceHint = attempt.body.publicListing ? '这道题也会展示在首页，让更多人看见并投票。' : '';
-        root.replaceChildren(heading('发好了', '分享投票链接，让更多人参与。' + audienceHint + '管理链接留给自己，用来查看结果、公布选择或删除题目。'),
+        const accountHint = result.accountOwned ? '已保存到你的账号。' : '';
+        root.replaceChildren(heading('发好了', '分享投票链接，让更多人参与。' + audienceHint + accountHint + '管理链接留给自己，用来查看结果、公布选择或删除题目。'),
           section(node('h2', {}, attempt.body.question), node('ul', {}, labels.map(label => node('li', {}, label))),
             copyField('投票链接', '/p/' + result.id), copyField('管理链接', management), row(link('去管理这道题', management))));
         savePendingPublish();
@@ -402,7 +403,9 @@ function createPage() {
     busy = false;
   }, class: 'create-form stack' }, fields, recovery,
     node('div', { class: 'submit-row' }, publish, notice));
-  root.replaceChildren(heading('发个问题', '写下你纠结的事，邀请大家帮你选。发布后可以分享链接，也可以展示在首页，听听更多人的想法。'), form);
+  root.replaceChildren(heading('发个问题', '写下你纠结的事，邀请大家帮你选。发布后可以分享链接，也可以展示在首页，听听更多人的想法。'),
+    node('p', { class: 'hint' }, '发题无需登录。想跨设备管理题目？', node('a', { href: '/account' }, '先登录')),
+    form);
 }
 
 function reportControl() {
@@ -517,8 +520,10 @@ function leadingOption(data) {
 }
 
 async function renderPoll() {
-  if (manager && !key) throw new Error('这个管理链接好像不完整。试试重新打开你保存的完整链接。');
-  const data = await api(pollPath + (share ? '?share=' + encodeURIComponent(share) : ''));
+  const query = new URLSearchParams();
+  if (share) query.set('share', share);
+  if (manager) query.set('manage', '1');
+  const data = await api(pollPath + (query.size ? '?' + query : ''));
   const notice = status();
   const options = node('div', { class: 'poll-options ' + (data.options.some(option => option.hasImage) ? 'grid' : 'stack') }, data.options.map(option => {
     const selectable = data.total === undefined || (manager && !data.closed);
@@ -576,6 +581,26 @@ async function renderPoll() {
         root.replaceChildren(heading('这道题已删除'), section(link('发个问题', '/new')));
       });
     }, 'danger');
+    if (data.claimable) {
+      const accountNotice = status();
+      let control;
+      if (data.canClaim) {
+        control = button('加进我的题目', () => action(control, accountNotice, async () => {
+          await api(pollPath + '/claim', { method: 'POST' });
+          await renderPoll();
+        }), 'secondary');
+      } else {
+        const dialog = node('dialog', {}, node('h2', {}, '邮箱登录'), emailLogin(async () => {
+          dialog.close();
+          await renderPoll();
+        }), button('关闭', () => dialog.close(), 'secondary'));
+        control = row(button('登录后绑定', () => dialog.showModal(), 'secondary'), dialog);
+      }
+      parts.push(section(node('h2', {}, '跨设备管理'),
+        node('p', {}, '把这道题加进账号，换个设备也能管理。原管理链接仍然有效。'), row(control), accountNotice));
+    } else if (data.accountOwned) {
+      parts.push(section(node('p', {}, '这道题已保存到你的账号。'), row(link('我的题目', '/account'))));
+    }
     if (data.publicListing) {
       const listingNotice = status();
       const withdraw = button('从首页撤下', () => action(withdraw, listingNotice, async () => {
@@ -590,6 +615,85 @@ async function renderPoll() {
     parts.push(section(row(data.total !== undefined && link('我也想发个问题', '/new?from=' + encodeURIComponent(id)), reportControl())));
   }
   root.replaceChildren(...parts);
+}
+
+function emailLogin(onSignedIn) {
+  const email = node('input', { type: 'email', autocomplete: 'email', required: true });
+  const code = textInput({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 10, pattern: '[0-9]{6,10}', required: true });
+  const notice = status();
+  const delivery = node('p', { class: 'hint', role: 'status' });
+  const codeField = field('邮件验证码', code);
+  const login = node('button', { type: 'submit' }, '登录');
+  const send = button('获取验证码', () => {
+    if (!email.reportValidity()) return;
+    void action(send, notice, async () => {
+      email.readOnly = true;
+      changeEmail.disabled = true;
+      try {
+        await api('/api/auth/otp', { method: 'POST', body: { email: email.value } });
+        codeField.hidden = false;
+        code.disabled = false;
+        login.hidden = false;
+        changeEmail.hidden = false;
+        send.textContent = '重新获取验证码';
+        delivery.textContent = '验证码已发送，请查看邮箱。';
+        code.focus();
+      } finally {
+        email.readOnly = !code.disabled;
+        changeEmail.disabled = false;
+      }
+    });
+  }, 'secondary');
+  const changeEmail = button('换个邮箱', () => {
+    email.readOnly = false;
+    code.value = '';
+    code.disabled = true;
+    codeField.hidden = true;
+    login.hidden = true;
+    changeEmail.hidden = true;
+    send.textContent = '获取验证码';
+    delivery.textContent = '';
+    notice.textContent = '';
+    email.focus();
+  }, 'secondary');
+  codeField.hidden = true;
+  code.disabled = true;
+  login.hidden = true;
+  changeEmail.hidden = true;
+  return node('form', { class: 'stack', onsubmit: event => {
+    event.preventDefault();
+    if (code.disabled) { send.click(); return; }
+    void action(login, notice, async () => {
+      await api('/api/auth/verify', { method: 'POST', body: { email: email.value, code: code.value } });
+      await onSignedIn();
+    });
+  } }, field('邮箱', email), row(send, changeEmail), delivery, codeField, login, notice);
+}
+
+async function accountPage() {
+  const account = await api('/api/account');
+  const pageHeading = heading('我的题目', '登录后，换个设备也能管理保存到账号里的题目。');
+  if (!account.enabled) {
+    root.replaceChildren(pageHeading, section(node('p', {}, '邮箱登录暂未开放。'), row(link('发个问题', '/new'))));
+    return;
+  }
+  if (!account.email) {
+    root.replaceChildren(pageHeading, section(node('h2', {}, '邮箱登录'), emailLogin(accountPage)));
+    return;
+  }
+  const { polls } = await api('/api/account/polls');
+  const notice = status();
+  const logout = button('退出登录', () => action(logout, notice, async () => {
+    await api('/api/auth/logout', { method: 'POST' });
+    await accountPage();
+  }), 'secondary');
+  const items = node('ul', { class: 'account-polls' }, polls.map(item => node('li', {},
+    node('a', { href: '/manage/' + encodeURIComponent(item.id) }, item.question),
+    node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'))));
+  root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, account.email), logout), notice),
+    section(node('h2', {}, '账号里的题目'),
+      polls.length ? items : node('p', {}, '这里还没有题目。已登录时发布的问题会出现在这里。'),
+      row(link('发个问题', '/new'))));
 }
 
 function operations() {
@@ -618,9 +722,11 @@ function operations() {
 try {
   if (route === 'new') createPage();
   else if (route === 'p' || manager) await renderPoll();
+  else if (route === 'account') await accountPage();
   else if (route === 'ops') operations();
   else if (route === 'privacy') root.replaceChildren(heading('隐私说明'), section(
     node('p', {}, '我们会记录题目、选项、上传的图片、你填写的昵称、投票和理由，以及分享链接的打开和回访。匿名浏览器标识用于限制每个浏览器投一票。这些信息也用于展示结果和统计分享情况。'),
+    node('p', {}, '邮箱用于验证码登录和管理账号里的题目。邮箱不会显示在投票页，登录会话最长保留 7 天。'),
     node('p', {}, '题目保留 30 天。删除或到期后链接立即失效，题目数据和图片会在 7 天内清理。你可以在结果页删除自己写的理由。发题人可以用管理链接删除整道题。'),
     node('p', {}, '发题时可以选择把问题放到首页，让首页访客也能打开。需要撤下时，用管理链接操作。'),
     node('p', {}, '如果发现隐私或内容问题，可以在题目页选择「举报这道题」。')));
@@ -630,7 +736,8 @@ try {
   const message = error.status === 404 && (route === 'p' || manager) ? '这道题暂时打不开。' :
     error.status && error.status < 500 || !error.status && error.name === 'Error'
       ? error.message : '刚才没能打开页面，请再试一次。';
-  root.replaceChildren(heading(message), section(link('发个问题', '/new')));
+  root.replaceChildren(heading(message), section(link(error.status === 401 && manager ? '登录' : '发个问题',
+    error.status === 401 && manager ? '/account' : '/new')));
 } finally {
   root.setAttribute('aria-busy', 'false');
 }

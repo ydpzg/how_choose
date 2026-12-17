@@ -29,6 +29,7 @@ AI 已暂缓进入本轮试用，默认关闭。单独验证 AI 时，在隔离�
 | [界面设计稿](docs/design/design-spec.md) · [可点击原型](docs/design/prototype.html) | 首页、发题、投票和管理的界面交付 |
 | [首页发现与榜单](docs/home-discovery.md) | 公开规则、热点排序和新手示例 |
 | [搜索可见性与分享预览](docs/seo.md) | 公开索引、站点地图和部署验收 |
+| [邮箱登录与题目归属](docs/accounts.md) | 可选登录、旧题认领和 Supabase 配置 |
 | [当前版本产品评审](docs/product-review.md) | 实现差距、试用范围和任务拆解 |
 | [公开参与玩法](docs/engagement-design.md) | 陌生人参与、回访和互动激励方案 |
 | [产品方向](docs/product-direction.md) | 用户、增长路径、渠道与变现 |

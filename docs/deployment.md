@@ -13,6 +13,8 @@ Vercel 项目为 `ydpzgs-projects/how-choose`，试用域名为 `https://how-cho
 | `OPERATOR_KEY` | 举报处理页的运营凭证 |
 | `CRON_SECRET` | 每日清理任务的鉴权密钥 |
 | `PUBLIC_ORIGIN` | `https://how-choose.vercel.app`。更换正式域名时一并更新并重新部署 |
+| `SUPABASE_URL` | 可选。启用邮箱登录时填写 Supabase 项目的 API URL |
+| `SUPABASE_ANON_KEY` | 可选。启用邮箱登录时填写 publishable 或旧版 anon key。使用 [邮箱登录配置](accounts.md) 核对模板和 SMTP |
 
 本轮默认关闭 AI。Vercel 上图片单张限 4 MB，本地图片单张限 5 MB。部署项目仅连接 Production 数据库。需要预览环境时提供独立数据库和对应的 HTTPS 源地址。
 

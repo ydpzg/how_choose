@@ -15,6 +15,27 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks));
+    if (request.url.startsWith('/auth/v1/')) {
+      assert.equal(request.headers.apikey, 'test-anon');
+      response.setHeader('Content-Type', 'application/json');
+      if (request.url.endsWith('/otp')) {
+        assert.equal(body.create_user, true);
+        return response.end('{}');
+      }
+      assert.equal(body.type, 'email');
+      if (body.token !== '123456') {
+        response.statusCode = 403;
+        return response.end('{}');
+      }
+      const id = body.email === 'owner@example.com'
+        ? '1db03164-2ccb-4efd-9c87-f048b617cd31'
+        : '370dea1b-0aa7-4267-a23d-0496ec930020';
+      return response.end(JSON.stringify({
+        access_token: 'fake-provider-token',
+        refresh_token: 'fake-provider-refresh-token',
+        user: { id, email: body.email }
+      }));
+    }
     const input = JSON.parse(body.messages[1].content[0].text);
     calls.push(input);
     const result = input.reasons
@@ -26,7 +47,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   t.after(() => provider.close());
   await once(provider, 'listening');
   const child = spawn(process.execPath, ['server.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, OPERATOR_KEY: 'test-ops', PUBLIC_ORIGIN: '', ENABLE_AI: 'true', OPENAI_API_KEY: 'fake', OPENAI_BASE_URL: 'http://127.0.0.1:' + provider.address().port },
+    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, OPERATOR_KEY: 'test-ops', PUBLIC_ORIGIN: '', ENABLE_AI: 'true', OPENAI_API_KEY: 'fake', OPENAI_BASE_URL: 'http://127.0.0.1:' + provider.address().port, SUPABASE_URL: 'http://127.0.0.1:' + provider.address().port, SUPABASE_ANON_KEY: 'test-anon' },
     stdio: ['ignore', 'pipe', 'inherit']
   });
   t.after(async () => {
@@ -234,5 +255,50 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   assert.equal(imageCard.status, 200);
   assert.match(imageCard.headers.get('content-type'), /^image\/png/);
 
+
+  await t.test('email login, cross-device management, old-link claim, and logout', async () => {
+    assert.equal((await visitor('/api/account/polls')).status, 401);
+    assert.equal((await visitor(textPath + '?manage=1')).status, 401);
+    const email = 'owner@example.com';
+    assert.equal((await owner('/api/auth/otp', 'POST', { email }, { Origin: 'http://other.test' })).status, 403);
+    assert.equal((await owner('/api/auth/otp', 'POST', { email })).status, 204);
+    assert.equal((await owner('/api/auth/verify', 'POST', { email, code: '000000' })).status, 400);
+    async function authenticate(address) {
+      const browserCookie = (await fetch(origin + '/account')).headers.get('set-cookie').split(';')[0];
+      const signIn = await owner('/api/auth/verify', 'POST', { email: address, code: '123456' }, { Cookie: browserCookie });
+      assert.equal(signIn.status, 204);
+      const session = signIn.headers.get('set-cookie');
+      assert.match(session, /HttpOnly; SameSite=Lax/);
+      assert.ok(!session.includes('fake-provider-token'));
+      const Cookie = browserCookie + '; ' + session.split(';')[0];
+      return (path, method, body, more = {}) => owner(path, method, body, { Cookie, ...more });
+    }
+    const firstDevice = await authenticate(email);
+    assert.deepEqual(await (await firstDevice('/api/account')).json(), { enabled: true, email });
+    assert.equal((await firstDevice(textPath + '/claim', 'POST')).status, 403);
+    assert.equal((await firstDevice(textPath + '/claim', 'POST', undefined, textManage)).status, 204);
+    const created = await (await firstDevice('/api/polls', 'POST', {
+      question: '我的新题',
+      options: [{ label: '甲' }, { label: '乙' }]
+    }, { 'Idempotency-Key': 'account-poll-creation' })).json();
+    assert.equal(created.accountOwned, true);
+    const createdPath = '/api/polls/' + created.id;
+    const secondDevice = await authenticate(email);
+    const mine = await (await secondDevice('/api/account/polls')).json();
+    assert.deepEqual(new Set(mine.polls.map(item => item.id)), new Set([textPoll.id, created.id]));
+    assert.ok(!JSON.stringify(mine).includes(textPoll.token));
+    assert.ok(!JSON.stringify(mine).includes(created.token));
+    const manageable = await (await secondDevice(createdPath + '?manage=1')).json();
+    assert.equal(manageable.accountOwned, true);
+    assert.equal((await secondDevice(createdPath + '/close', 'POST', { choice: manageable.options[0].id })).status, 204);
+    assert.equal((await visitor(textPath, 'GET', undefined, textManage)).status, 200);
+    const outsider = await authenticate('outsider@example.com');
+    assert.deepEqual((await (await outsider('/api/account/polls')).json()).polls, []);
+    assert.equal((await outsider(textPath + '?manage=1')).status, 403);
+    assert.equal((await outsider(textPath + '/claim', 'POST', undefined, textManage)).status, 409);
+    assert.equal((await secondDevice('/api/auth/logout', 'POST')).status, 204);
+    assert.equal((await secondDevice('/api/account/polls')).status, 401);
+    assert.equal((await firstDevice('/api/account/polls')).status, 200);
+  });
 
 });

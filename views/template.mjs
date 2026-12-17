@@ -10,7 +10,7 @@ export default `<!doctype html>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="site-header"><a href="/" class="brand"><img src="/brand/logo.svg" alt="" width="32" height="32">帮我选</a><a href="/new" class="header-action">发个问题</a></header>
+  <header class="site-header"><a href="/" class="brand"><img src="/brand/logo.svg" alt="" width="32" height="32">帮我选</a><nav class="site-nav" aria-label="主导航"><a href="/account">我的题目</a><a href="/new" class="header-action">发个问题</a></nav></header>
   <main id="app" aria-busy="true"><!-- initial-content --></main>
   <footer><a href="/privacy">隐私说明</a></footer>
 </body>

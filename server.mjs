@@ -1,4 +1,5 @@
 import { analyze } from './ai.mjs';
+import { registerAccounts } from './auth.mjs';
 import express from 'express';
 import sharp from 'sharp';
 import { openDatabase } from './database.mjs';
@@ -37,6 +38,7 @@ async function clean() {
   await atomic(async () => {
     await run('DELETE FROM images WHERE poll IS NULL AND created < ?', now - day);
     await run("DELETE FROM polls WHERE expires < ? OR (removal = 'delete' AND removed < ?) OR (removal = 'moderation' AND removed < ?)", now - 7 * day, now - 7 * day, now - 30 * day);
+    await run('DELETE FROM account_sessions WHERE expires<=?', now);
     await run('DELETE FROM limits WHERE "window" < ?', Math.floor(now / 600000) - 1);
   });
 }
@@ -89,6 +91,7 @@ app.use(async (req, res, next) => {
     const window = Math.floor(Date.now() / 600000);
     const forwarded = onVercel ? req.get('x-vercel-forwarded-for') : undefined;
     const clientIp = forwarded && isIP(forwarded) ? forwarded : req.ip;
+    req.clientIp = clientIp;
     const key = hash(clientIp) + (req.path === '/api/uploads' ? ':upload' : ':write');
     const { count } = await get('INSERT INTO limits VALUES (?, ?, 1) ON CONFLICT (key, "window") DO UPDATE SET count=limits.count+1 RETURNING count', key, window);
     if (count > (req.path === '/api/uploads' ? 40 : 120)) fail(429, '操作过于频繁，请稍后再试');
@@ -107,15 +110,21 @@ app.use(async (req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '32kb' }));
+const accounts = registerAccounts(app, { get, all, run, atomic, fail, random, hash, sign });
+app.use('/api/polls', accounts.load);
 
 async function poll(id) {
   const row = await get('SELECT * FROM polls WHERE id=? AND removed IS NULL AND expires>?', id, Date.now());
   if (!row) fail(404, '这道题已不可用');
   return row;
 }
-function authorized(req, row) {
+function hasManagementToken(req, row) {
   const token = /^Bearer ([\w-]{43})$/.exec(req.get('authorization') || '')?.[1];
   return token && equal(hash(token), row.token);
+}
+function authorized(req, row) {
+  if (req.get('authorization')) return hasManagementToken(req, row);
+  return Boolean(req.account && row.account_id === req.account.account_id);
 }
 function manage(req, row) {
   if (!authorized(req, row)) fail(403, '请使用有效的管理链接');
@@ -147,11 +156,12 @@ app.post('/api/polls', async (req, res) => {
   const idem = req.get('idempotency-key');
   if (!idem || !/^[\w-]{16,100}$/.test(idem)) fail(400, '发布标识无效');
   const token = sign('manage:' + req.person + ':' + idem);
+  const accountId = req.account?.account_id ?? null;
   const result = await atomic(async () => {
-    const existing = await get('SELECT id FROM polls WHERE owner=? AND idem=?', req.person, idem);
+    const existing = await get('SELECT id, account_id FROM polls WHERE owner=? AND idem=?', req.person, idem);
     if (existing) {
       await poll(existing.id);
-      return existing.id;
+      return { id: existing.id, accountOwned: Boolean(accountId && accountId === existing.account_id) };
     }
     const { options, question, source, authorName, publicListing } = req.body || {};
     if (publicListing !== undefined && typeof publicListing !== 'boolean') fail(400, '公开设置无效');
@@ -178,15 +188,15 @@ app.post('/api/polls', async (req, res) => {
     const original = typeof source === 'string' && await get('SELECT id FROM polls WHERE id=? AND removed IS NULL AND expires>?', source, Date.now());
     const id = random();
     const now = Date.now();
-    await run('INSERT INTO polls (id, owner, idem, token, question, source, created, expires, author_name, public_listing) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, req.person, idem, hash(token), title, original ? original.id : null, now, now + 30 * day, name, publicListing === true ? 1 : 0);
+    await run('INSERT INTO polls (id, owner, idem, token, question, source, created, expires, author_name, public_listing, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, req.person, idem, hash(token), title, original ? original.id : null, now, now + 30 * day, name, publicListing === true ? 1 : 0, accountId);
     for (const [index, option] of entries.entries()) {
       if (imagePoll) await run('UPDATE images SET poll=?, position=?, label=? WHERE id=?', id, index, option.label, option.id);
       else await run('INSERT INTO images (id, owner, created, poll, position, label) VALUES (?, ?, ?, ?, ?, ?)',
         option.id, req.person, now, id, index, option.label);
     }
-    return id;
+    return { id, accountOwned: Boolean(accountId) };
   });
-  res.status(201).json({ id: result, token });
+  res.status(201).json({ ...result, token });
 });
 const aiEnabled = process.env.ENABLE_AI === 'true';
 
@@ -223,8 +233,12 @@ app.get('/api/home/rankings', async (req, res) => {
 
 app.get('/api/polls/:id', async (req, res) => {
   const row = await poll(req.params.id);
-  const manager = Boolean(authorized(req, row));
-  if (req.get('authorization') && !manager) fail(403, '请使用有效的管理链接');
+  const managing = Boolean(req.get('authorization') || req.query.manage === '1');
+  const manager = managing && authorized(req, row);
+  if (managing && !manager) {
+    if (!req.get('authorization') && !req.account) fail(401, '登录后可管理你名下的题目，也可以打开原来的管理链接。');
+    fail(403, '请使用有效的管理链接，或登录题目所属账号。');
+  }
   const vote = await get('SELECT id, choice FROM votes WHERE poll=? AND person=?', row.id, req.person);
   const visible = manager || vote || row.closed;
   const shares = manager ? await all('SELECT id, channel, created, revoked FROM shares WHERE poll=? ORDER BY created DESC', row.id) : undefined;
@@ -262,6 +276,9 @@ app.get('/api/polls/:id', async (req, res) => {
   }
   if (manager) {
     data.publicListing = Boolean(row.public_listing);
+    data.accountOwned = Boolean(req.account && req.account.account_id === row.account_id);
+    data.claimable = Boolean(accounts.enabled && !row.account_id && hasManagementToken(req, row));
+    data.canClaim = Boolean(req.account && data.claimable);
     data.shares = shares;
     data.channels = await all(`
       WITH metrics AS (
@@ -297,6 +314,16 @@ app.post('/api/polls/:id/votes', async (req, res) => {
     return { id, choice };
   });
   res.json(vote);
+});
+app.post('/api/polls/:id/claim', async (req, res) => {
+  if (!req.account) fail(401, '请先登录，再把题目加进你的账号。');
+  await atomic(async () => {
+    const row = await poll(req.params.id);
+    if (!hasManagementToken(req, row)) fail(403, '请打开原管理链接来认领这道题。');
+    if (row.account_id && row.account_id !== req.account.account_id) fail(409, '题目已归属其他账号。');
+    if (!row.account_id) await run('UPDATE polls SET account_id=? WHERE id=?', req.account.account_id, row.id);
+  });
+  res.sendStatus(204);
 });
 app.post('/api/polls/:id/close', async (req, res) => {
   await atomic(async () => {
@@ -500,6 +527,7 @@ app.get('/manage/:id', async (req, res) => {
   seo.utility(req, res, '管理问题', '通过你保存的管理链接查看结果、公布选择或删除问题。');
 });
 app.get('/new', (req, res) => seo.utility(req, res, '发个问题', '填写问题和选项。你可以分享投票链接，也可以在首页展示，让看到的人参与。', '/new'));
+app.get('/account', (req, res) => seo.utility(req, res, '我的题目', '用邮箱验证码登录后，可以跨设备管理你的题目。', '/account'));
 app.get('/ops', (req, res) => seo.utility(req, res, '处理举报', '供运营人员查看和处理收到的举报。'));
 app.get('/privacy', (req, res) => seo.utility(req, res, '隐私说明', '了解投票、公开展示和分享中会用到哪些信息。', '/privacy'));
 app.use((req, res) => {
