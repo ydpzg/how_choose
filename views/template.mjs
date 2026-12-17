@@ -1,17 +1,18 @@
-<!doctype html>
+export default `<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F5F1E8">
-  <title>帮我选 · 听听大家怎么选</title>
+  <!-- metadata -->
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="site-header"><a href="/" class="brand"><img src="/brand/logo.svg" alt="" width="32" height="32">帮我选</a><a href="/new" class="header-action">发个问题</a></header>
-  <main id="app" aria-busy="true"></main>
+  <main id="app" aria-busy="true"><!-- initial-content --></main>
   <footer><a href="/privacy">隐私说明</a></footer>
 </body>
 </html>
+`;

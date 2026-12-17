@@ -95,6 +95,27 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   assert.equal(result.publicListing, false);
   const rankings = async () => (await (await visitor('/api/home/rankings')).json());
   assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [] });
+  const home = await (await visitor('/')).text();
+  assert.ok(home.includes('<link rel="canonical" href="' + origin + '/">'));
+  assert.ok(home.includes('property="og:locale" content="zh_CN"'));
+  assert.ok(home.includes('name="twitter:card" content="summary_large_image"'));
+  assert.ok(!home.includes('/p/' + published.id));
+  const robots = await (await visitor('/robots.txt')).text();
+  assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+  assert.ok(!robots.includes('Disallow: /p/'));
+  const sitemap = async () => {
+    const response = await visitor('/sitemap.xml');
+    assert.match(response.headers.get('content-type'), /^application\/xml/);
+    return response.text();
+  };
+  assert.ok(!(await sitemap()).includes(published.id));
+  const privatePollPage = await visitor('/p/' + published.id);
+  assert.equal(privatePollPage.status, 200);
+  assert.match(privatePollPage.headers.get('x-robots-tag'), /noindex/);
+  const privateHtml = await privatePollPage.text();
+  assert.ok(!privateHtml.includes('<link rel="canonical"'));
+  assert.ok(!privateHtml.includes('/p/' + published.id));
+
   assert.equal(result.reasons[0].reason, '<script>文本</script>');
   assert.equal(result.channels.find(metric => metric.kind === 'vote' && metric.channel === 'wechat').n, 1);
   assert.equal((await visitor(poll + '/votes/' + a.id + '/reason', 'DELETE')).status, 403);
@@ -148,6 +169,23 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   const textManage = { Authorization: 'Bearer ' + textPoll.token };
   const listing = { question: '周末去哪儿？', path: '/p/' + textPoll.id, closed: false };
   assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [listing] });
+  const publicPage = await visitor(listing.path + '?share=attribution&key=' + textPoll.token);
+  assert.equal(publicPage.status, 200);
+  assert.equal(publicPage.headers.get('x-robots-tag'), null);
+  const publicHtml = await publicPage.text();
+  assert.ok(publicHtml.includes('<title>周末去哪儿？ · 帮我选</title>'));
+  assert.ok(publicHtml.includes('<h1>周末去哪儿？</h1>'));
+  assert.ok(publicHtml.includes('<link rel="canonical" href="' + origin + listing.path + '">'));
+  assert.ok(!publicHtml.includes(textPoll.token));
+  assert.ok(!publicHtml.includes('share=attribution'));
+  assert.ok((await sitemap()).includes('<loc>' + origin + listing.path + '</loc>'));
+  assert.ok((await (await visitor('/')).text()).includes('href="' + listing.path + '"'));
+  const managePage = await visitor('/manage/' + textPoll.id + '?key=' + textPoll.token);
+  assert.match(managePage.headers.get('x-robots-tag'), /noindex/);
+  const manageHtml = await managePage.text();
+  assert.ok(!manageHtml.includes(textPoll.token) && !manageHtml.includes(listing.question));
+  assert.ok(!manageHtml.includes('<link rel="canonical"'));
+
   assert.equal((await (await owner(textPath, 'GET', undefined, textManage)).json()).publicListing, true);
   assert.equal((await visitor(textPath + '/public-listing', 'DELETE')).status, 403);
   const judgmentPath = textPath + '/ai/judgment';
@@ -178,8 +216,23 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
   assert.equal(textResult.options[1].count, 1);
   const closedListing = { ...listing, closed: true };
   assert.deepEqual(await rankings(), { popular: [closedListing], discussed: [], latest: [closedListing] });
+  assert.ok((await sitemap()).includes(new Date(textResult.closed).toISOString()));
+  assert.ok((await (await visitor(listing.path)).text()).includes('已结束投票'));
+
   assert.equal((await owner(textPath + '/public-listing', 'DELETE', undefined, textManage)).status, 204);
   assert.deepEqual(await rankings(), { popular: [], discussed: [], latest: [] });
   assert.equal((await visitor(textPath)).status, 200);
+  const withdrawn = await visitor(listing.path);
+  assert.equal(withdrawn.status, 200);
+  assert.match(withdrawn.headers.get('x-robots-tag'), /noindex/);
+  assert.ok(!(await sitemap()).includes(listing.path));
+  const gone = await visitor('/p/' + another.id);
+  assert.equal(gone.status, 404);
+  assert.match(gone.headers.get('x-robots-tag'), /noindex/);
+  assert.equal((await visitor('/does-not-exist')).status, 404);
+  const imageCard = await visitor('/brand/social-card.png');
+  assert.equal(imageCard.status, 200);
+  assert.match(imageCard.headers.get('content-type'), /^image\/png/);
+
 
 });

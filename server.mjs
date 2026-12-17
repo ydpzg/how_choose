@@ -2,6 +2,7 @@ import { analyze } from './ai.mjs';
 import express from 'express';
 import sharp from 'sharp';
 import { openDatabase } from './database.mjs';
+import { makeSeo } from './seo.mjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isIP } from 'node:net';
@@ -13,8 +14,7 @@ const directory = resolve(process.env.DATA_DIR || 'data');
 const connectionString = process.env.DATABASE_URL;
 const onVercel = process.env.VERCEL === '1';
 const uploadLimitMb = onVercel ? 4 : 5;
-const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8')
-  .replace('<head>', '<head><meta name="upload-limit-mb" content="' + uploadLimitMb + '">');
+const seo = makeSeo(uploadLimitMb);
 if (onVercel && (!connectionString || !process.env.APP_SECRET || !process.env.PUBLIC_ORIGIN || !process.env.CRON_SECRET)) {
   throw new Error('Vercel requires DATABASE_URL, APP_SECRET, PUBLIC_ORIGIN and CRON_SECRET');
 }
@@ -60,9 +60,21 @@ app.use((req, res, next) => {
     'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"
   });
   if (/^\/(api|s|p|manage)(\/|$)/.test(req.path)) res.set('Cache-Control', 'private, no-store');
+  if (/^\/(api|s)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex');
   next();
 });
 app.use(express.static('public', { index: false }));
+app.get('/robots.txt', (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('text').send(
+    'User-agent: *\nDisallow: /api/\nSitemap: ' + seo.url(req, '/sitemap.xml') + '\n');
+});
+app.get('/sitemap.xml', async (req, res) => {
+  const polls = seo.preview ? [] : await all(
+    'SELECT id, created, closed FROM polls WHERE public_listing=1 AND removed IS NULL AND expires>? ORDER BY created DESC, id LIMIT 49999',
+    Date.now()
+  );
+  res.set('Cache-Control', 'no-store').type('application/xml').send(seo.sitemap(req, polls));
+});
 app.get('/api/cron/cleanup', async (req, res) => {
   const key = process.env.CRON_SECRET;
   if (!key || !equal(req.get('authorization'), 'Bearer ' + key)) fail(403, '需要清理凭证');
@@ -436,9 +448,12 @@ app.delete('/api/polls/:id/share-links/:share', async (req, res) => {
 });
 app.get('/s/:share', async (req, res) => {
   const share = await get('SELECT * FROM shares WHERE id=? AND revoked IS NULL', req.params.share);
-  if (!share) return res.status(404).type('html').send(html);
+  if (!share) return seo.notFound(req, res, '这个分享链接已经失效了。');
   try { await poll(share.poll); }
-  catch { return res.status(404).type('html').send(html); }
+  catch (error) {
+    if (error.status !== 404) throw error;
+    return seo.notFound(req, res, '这个分享链接已经失效了。');
+  }
   res.redirect('/p/' + share.poll + '?share=' + share.id);
 });
 function operator(req, res, next) {
@@ -461,8 +476,36 @@ app.post('/api/ops/polls/:id/takedown', operator, async (req, res) => {
   });
   res.sendStatus(204);
 });
-app.get(['/', '/new', '/p/:id', '/manage/:id', '/ops', '/privacy'], (req, res) => res.type('html').send(html));
-app.use((req, res) => res.status(404).json({ error: '入口不可用' }));
+app.get('/index.html', (req, res) => res.redirect(308, '/'));
+app.get('/', async (req, res) => {
+  const topics = await all(
+    'SELECT id, question FROM polls WHERE public_listing=1 AND removed IS NULL AND expires>? ORDER BY created DESC, id LIMIT 10',
+    Date.now()
+  );
+  seo.home(req, res, topics);
+});
+app.get('/p/:id', async (req, res) => {
+  const row = await get('SELECT id, question, public_listing, closed FROM polls WHERE id=? AND removed IS NULL AND expires>?', req.params.id, Date.now());
+  if (!row) return seo.notFound(req, res);
+  if (typeof req.query.share === 'string' && await get(
+    'SELECT id FROM shares WHERE id=? AND poll=? AND revoked IS NOT NULL', req.query.share, row.id
+  )) return seo.notFound(req, res, '这个分享链接已经失效了。');
+  if (!row.public_listing) return seo.utility(req, res, '收到一个投票邀请', '打开投票链接，选出你支持的选项。');
+  seo.poll(req, res, row);
+});
+app.get('/manage/:id', async (req, res) => {
+  if (!await get('SELECT id FROM polls WHERE id=? AND removed IS NULL AND expires>?', req.params.id, Date.now())) {
+    return seo.notFound(req, res);
+  }
+  seo.utility(req, res, '管理问题', '通过你保存的管理链接查看结果、公布选择或删除问题。');
+});
+app.get('/new', (req, res) => seo.utility(req, res, '发个问题', '填写问题和选项。你可以分享投票链接，也可以在首页展示，让看到的人参与。', '/new'));
+app.get('/ops', (req, res) => seo.utility(req, res, '处理举报', '供运营人员查看和处理收到的举报。'));
+app.get('/privacy', (req, res) => seo.utility(req, res, '隐私说明', '了解投票、公开展示和分享中会用到哪些信息。', '/privacy'));
+app.use((req, res) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') && req.accepts('html') && !/^\/api(?:\/|$)/.test(req.path)) return seo.notFound(req, res);
+  res.set('X-Robots-Tag', 'noindex').status(404).json({ error: '入口不可用' });
+});
 app.use((error, req, res, next) => {
   const status = error.status || 500;
   if (status >= 500) console.error('request failed', error.code || error.name);
