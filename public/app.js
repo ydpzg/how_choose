@@ -326,9 +326,9 @@ function createPage() {
   }
   update();
   const publicListing = node('input', { type: 'checkbox', 'aria-describedby': 'public-listing-hint' });
-  publicListing.checked = Boolean(attempt?.body.publicListing);
+  publicListing.checked = attempt ? Boolean(attempt.body.publicListing) : true;
   const publicHint = node('p', { id: 'public-listing-hint', class: 'hint' },
-    '开启后，首页访客也能打开这道题，看到题目、选项和你填写的昵称。');
+    '默认勾选后，这道题会进入首页公开榜单，也可能被搜索引擎收录。任何人都可能看到题目、选项和你填写的昵称。取消勾选后，不会出现在首页或搜索结果中；拿到投票链接的人仍可打开。');
   const publish = node('button', { type: 'submit' }, '发布问题');
   const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
     node('div', { class: 'form-block stack' }, field('你想让大家帮你选什么？', question), exampleHint),
