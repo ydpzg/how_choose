@@ -236,21 +236,17 @@ function createPage() {
   let attempt = readPendingPublish();
   const starter = starterExamples.find(item => item.id === params.get('example'));
   const example = questionExamples[Math.floor(Math.random() * questionExamples.length)];
-  const exampleHint = node('p', { id: 'question-example-hint', class: 'hint' }, '也可以在空白时按 Tab，用这个例子开个头。');
   const question = node('textarea', {
-    rows: 2, required: true, placeholder: example, 'aria-describedby': exampleHint.id
+    rows: 2, required: true, placeholder: example + '（按 Tab 填充）'
   });
   if (attempt || starter) {
     question.value = attempt?.body.question || starter.question;
-    exampleHint.hidden = true;
   }
-  question.addEventListener('input', () => { exampleHint.hidden = Boolean(question.value.trim()); });
   question.addEventListener('keydown', event => {
     if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
         event.repeat || event.isComposing || question.value.trim()) return;
     event.preventDefault();
     question.value = example;
-    exampleHint.hidden = true;
   });
   const authorName = textInput({ placeholder: '比如小林', autocomplete: 'nickname', 'aria-describedby': 'author-name-hint' });
   try { authorName.value = localStorage.getItem('how-choose-author-name') || ''; }
@@ -331,7 +327,7 @@ function createPage() {
     '默认勾选后，这道题会进入首页公开榜单，也可能被搜索引擎收录。任何人都可能看到题目、选项和你填写的昵称。取消勾选后，不会出现在首页或搜索结果中；拿到投票链接的人仍可打开。');
   const publish = node('button', { type: 'submit' }, '发布问题');
   const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
-    node('div', { class: 'form-block stack' }, field('你想让大家帮你选什么？', question), exampleHint),
+    node('div', { class: 'form-block stack' }, field('你想让大家帮你选什么？', question)),
     node('div', { class: 'form-block stack' },
       node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
     node('div', { class: 'form-block stack' },
