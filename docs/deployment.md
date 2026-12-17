@@ -26,4 +26,4 @@ Vercel 项目为 `ydpzgs-projects/how-choose`，试用域名为 `https://how-cho
 
 ## 当前状态
 
-2026-12-17 已创建 Vercel 项目，并配置签名、运营、定时清理密钥和生产源地址。SQLite 和隔离 PostgreSQL 回归测试已通过。Vercel 云端构建达到 READY，并保留为未切换生产域名的待发布版本。Supabase Free 连接串待写入 Vercel Production 环境，写入后需要重新部署以加载该变量。公网业务和微信真机验收待完成。[Vercel 构建记录](https://vercel.com/ydpzgs-projects/how-choose/2kMHNYegebKr7EyW7X1rJwwztZBs)
+2026-12-17 已创建 Vercel 项目，并配置签名、运营、定时清理密钥和生产源地址。SQLite 和隔离 PostgreSQL 回归测试已通过。Vercel 云端部署达到 READY 并已切换生产域名。Supabase Free 连接串已写入 Production 环境，公网冒烟验收通过。微信真机和运营流程仍待验收。[Vercel 部署记录](https://vercel.com/ydpzgs-projects/how-choose/23A359AfBysET4h1ijYA7WugD4ov)
