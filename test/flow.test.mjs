@@ -1,0 +1,171 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import { createServer } from 'node:http';
+
+test('publish, vote, attribute, close, revoke, report and delete', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'how-choose-'));
+  const calls = [];
+  const provider = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks));
+    const input = JSON.parse(body.messages[1].content[0].text);
+    calls.push(input);
+    const result = input.reasons
+      ? { themes: [{ text: '偏好安静', references: [1] }], disagreements: [] }
+      : { recommendation: input.context === '无效编号' ? 99 : 2, rationale: '适合阅读', tradeoffs: [], missing: [] };
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(result) } }] }));
+  }).listen(0, '127.0.0.1');
+  t.after(() => provider.close());
+  await once(provider, 'listening');
+  const child = spawn(process.execPath, ['server.mjs'], {
+    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, OPERATOR_KEY: 'test-ops', PUBLIC_ORIGIN: '', OPENAI_API_KEY: 'fake', OPENAI_BASE_URL: 'http://127.0.0.1:' + provider.address().port },
+    stdio: ['ignore', 'pipe', 'inherit']
+  });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, 'exit');
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+  const port = await Promise.race([
+    once(child.stdout, 'data').then(([data]) => /端口 (\d+)/.exec(String(data))?.[1]),
+    once(child, 'exit').then(([code]) => { throw new Error('Server exited ' + code); })
+  ]);
+  assert.ok(Number(port));
+  const origin = 'http://127.0.0.1:' + port;
+  async function client() {
+    const page = await fetch(origin + '/new');
+    const cookie = page.headers.get('set-cookie').split(';')[0];
+    return (route, method = 'GET', body, options = {}) => fetch(origin + route, {
+      method,
+      redirect: 'manual',
+      headers: {
+        Cookie: cookie, Origin: origin,
+        ...(Buffer.isBuffer(body) ? { 'Content-Type': 'application/octet-stream' } : { 'Content-Type': 'application/json' }),
+        ...options
+      },
+      body: body === undefined || Buffer.isBuffer(body) ? body : JSON.stringify(body)
+    });
+  }
+  const owner = await client();
+  const voter = await client();
+  const visitor = await client();
+  const png = await sharp({ create: { width: 12, height: 12, channels: 3, background: 'green' } }).png().toBuffer();
+  await t.test('invalid image and cross-origin write are rejected', async () => {
+    assert.equal((await owner('/api/uploads', 'POST', Buffer.from('invalid'))).status, 400);
+    assert.equal((await owner('/api/uploads', 'POST', png, { Origin: 'https://other.example' })).status, 403);
+  });
+  const options = [];
+  for (let position = 0; position < 2; position++) {
+    const response = await owner('/api/uploads', 'POST', png);
+    assert.equal(response.status, 201);
+    options.push({ uploadId: (await response.json()).id });
+  }
+  const create = () => owner('/api/polls', 'POST', { question: '选哪张头像？', options }, { 'Idempotency-Key': 'duplicate-safe-creation' });
+  const published = await (await create()).json();
+  assert.deepEqual(await (await create()).json(), published);
+  const poll = '/api/polls/' + published.id;
+  const manage = { Authorization: 'Bearer ' + published.token };
+  const first = options[0].uploadId;
+  const second = options[1].uploadId;
+  const image = poll + '/images/' + first;
+  const shared = await (await owner(poll + '/share-links', 'POST', { channel: 'wechat' }, manage)).json();
+  const landing = await voter(shared.path);
+  assert.equal(landing.status, 302);
+  assert.ok(!landing.headers.get('location').includes(published.token));
+  assert.equal((await (await voter(poll + '?share=' + shared.id)).json()).total, undefined);
+  assert.equal((await voter(poll + '/votes', 'POST', { choice: first, reason: '长'.repeat(121) })).status, 400);
+  const votes = await Promise.all([
+    voter(poll + '/votes', 'POST', { share: shared.id, choice: first, reason: '<script>文本</script>' }),
+    voter(poll + '/votes', 'POST', { share: shared.id, choice: second, reason: '<script>文本</script>' })
+  ]);
+  const [a, b] = await Promise.all(votes.map(response => response.json()));
+  assert.deepEqual(a, b);
+  const result = await (await owner(poll, 'GET', undefined, manage)).json();
+  assert.equal(result.total, 1);
+  assert.equal(result.reasons[0].reason, '<script>文本</script>');
+  assert.equal(result.channels.find(metric => metric.kind === 'vote' && metric.channel === 'wechat').n, 1);
+  assert.equal((await visitor(poll + '/votes/' + a.id + '/reason', 'DELETE')).status, 403);
+  assert.equal((await voter(poll + '/votes/' + a.id + '/reason', 'DELETE')).status, 204);
+  assert.equal((await voter(poll + '/close', 'POST', { choice: first })).status, 403);
+  assert.equal((await owner(poll + '/close', 'POST', { choice: first }, manage)).status, 204);
+  assert.equal((await visitor(poll + '/votes', 'POST', { choice: first })).status, 409);
+  assert.equal((await (await visitor(poll)).json()).final, first);
+  assert.equal((await (await voter(poll + '?share=' + shared.id)).json()).final, first);
+  const closed = await (await owner(poll, 'GET', undefined, manage)).json();
+  assert.equal(closed.channels.find(metric => metric.kind === 'closed-result' && metric.channel === 'wechat').n, 1);
+  assert.equal(closed.channels.some(metric => metric.kind === 'closed-result' && metric.channel === 'unknown'), false);
+  assert.equal((await owner(poll + '/share-links/' + shared.id, 'DELETE', undefined, manage)).status, 204);
+  assert.equal((await visitor(shared.path)).status, 404);
+  assert.equal((await visitor(poll + '?share=' + shared.id)).status, 404);
+  assert.equal((await visitor(image)).headers.get('cache-control'), 'private, no-store');
+  assert.equal((await visitor('/api/ops/reports')).status, 403);
+  assert.equal((await visitor(poll + '/reports', 'POST', { reason: '测试原因' })).status, 201);
+  const ops = { Authorization: 'Bearer test-ops' };
+  assert.equal((await (await visitor('/api/ops/reports', 'GET', undefined, ops)).json()).length, 1);
+  assert.equal((await visitor('/api/ops/polls/' + published.id + '/takedown', 'POST', undefined, ops)).status, 204);
+  assert.equal((await visitor(image)).status, 404);
+
+  // A separate poll exercises owner deletion.
+  const newOptions = [];
+  for (let position = 0; position < 2; position++) {
+    newOptions.push({ uploadId: (await (await owner('/api/uploads', 'POST', png)).json()).id });
+  }
+  const another = await (await owner('/api/polls', 'POST', { question: '哪套穿搭？', options: newOptions }, { 'Idempotency-Key': 'another-creation-try' })).json();
+  const anotherPoll = '/api/polls/' + another.id;
+  assert.equal((await visitor(anotherPoll, 'DELETE')).status, 403);
+  assert.equal((await owner(anotherPoll, 'DELETE', undefined, { Authorization: 'Bearer ' + another.token })).status, 204);
+  assert.equal((await visitor(anotherPoll)).status, 404);
+  assert.equal((await visitor(anotherPoll + '/images/' + newOptions[0].uploadId)).status, 404);
+  const textHeaders = { 'Idempotency-Key': 'text-poll-creation' };
+  const textDraft = { question: '周末去哪儿？', options: [{ label: '公园' }, { label: '  ' }] };
+  assert.equal((await owner('/api/polls', 'POST', textDraft, textHeaders)).status, 400);
+  textDraft.options[1].label = '图书馆';
+  textDraft.authorName = '名'.repeat(31);
+  assert.equal((await owner('/api/polls', 'POST', textDraft, textHeaders)).status, 400);
+  textDraft.authorName = ' 小林 ';
+  const textResponse = await owner('/api/polls', 'POST', textDraft, textHeaders);
+  assert.equal(textResponse.status, 201);
+  const textPoll = await textResponse.json();
+  const textPath = '/api/polls/' + textPoll.id;
+  const choices = (await (await voter(textPath)).json()).options;
+  assert.deepEqual(choices.map(({ label, hasImage }) => [label, hasImage]), [['公园', false], ['图书馆', false]]);
+  const choice = choices[1].id;
+  assert.equal((await voter(textPath + '/images/' + choice)).status, 404);
+  const textManage = { Authorization: 'Bearer ' + textPoll.token };
+  const judgmentPath = textPath + '/ai/judgment';
+  assert.equal((await voter(judgmentPath, 'POST', { consent: true })).status, 403);
+  assert.equal((await owner(judgmentPath, 'POST', {}, textManage)).status, 400);
+  const ask = () => owner(judgmentPath, 'POST', { consent: true, context: '想读书' }, textManage);
+  assert.equal((await (await ask()).json()).recommendation, 2);
+  assert.equal((await ask()).status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal((await owner(judgmentPath, 'POST', { consent: true, context: '无效编号' }, textManage)).status, 503);
+  const summarize = () => owner(textPath + '/ai/feedback', 'POST', { consent: true }, textManage);
+  assert.equal((await (await summarize()).json()).reasonCount, 0);
+  const ballot = await voter(textPath + '/votes', 'POST', { choice, reason: '想安静读书 test@example.com' });
+  assert.equal(ballot.status, 200);
+  const voteId = (await ballot.json()).id;
+  assert.equal((await (await owner(textPath, 'GET', undefined, textManage)).json()).ai.find(item => item.kind === 'feedback').stale, true);
+  const summary = await (await summarize()).json();
+  assert.equal(summary.total, 1);
+  assert.deepEqual(summary.references, ['想安静读书 [已隐去]']);
+  assert.equal((await voter(textPath + '/votes/' + voteId + '/reason', 'DELETE')).status, 204);
+  assert.equal((await (await owner(textPath, 'GET', undefined, textManage)).json()).ai.some(item => item.kind === 'feedback'), false);
+  assert.equal((await owner(textPath + '/close', 'POST', { choice }, { Authorization: 'Bearer ' + textPoll.token })).status, 204);
+  const textResult = await (await visitor(textPath)).json();
+  assert.equal(textResult.final, choice);
+  assert.equal(textResult.authorName, '小林');
+  assert.equal(textResult.ai, undefined);
+  assert.equal(textResult.options[1].count, 1);
+
+});

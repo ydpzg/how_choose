@@ -1,0 +1,25 @@
+:root{color-scheme:light;--ink:#182920;--muted:#4f6155;--paper:#f8f3e8;--card:#fffdf7;--line:#c8cec0;--accent:#dafa73;--green:#243e31;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 0%,#e7eccf,transparent 44%)}header,main,footer{width:min(100% - 32px,760px);margin:auto}header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}a{color:inherit}.brand{font-weight:900;letter-spacing:.08em;font-size:20px;gap:7px}.brand span{display:grid;place-items:center;width:30px;height:30px;background:var(--accent);border:1px solid var(--ink);transform:rotate(-8deg);border-radius:8px}main{padding:clamp(28px,6vw,60px) 0 28px}footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--muted);font-size:14px}h1,h2,p{margin:0}h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(32px,7vw,60px);line-height:1.15;overflow-wrap:anywhere}h2{font-size:20px}p{line-height:1.65}.lede,.hint{color:var(--muted);margin-top:10px}.hint{font-size:14px}.stack{display:grid;gap:16px}.section{margin-top:24px;padding:clamp(14px,4vw,24px);border:1px solid var(--line);border-radius:18px;background:var(--card)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,16px)}.card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:block}.card:has(input:checked){outline:3px solid var(--green);outline-offset:-3px}.card img,.placeholder{width:100%;aspect-ratio:4/3;object-fit:contain;display:block;background:#e9eddf}.placeholder{display:grid;place-items:center;font-size:clamp(44px,12vw,96px);font-family:Georgia,serif;color:var(--green)}.placeholder.alt{background:#ebe2d3}.card-body{padding:12px;overflow-wrap:anywhere}.card-body input:not([type=radio]){margin-top:8px}.choice{display:flex;align-items:center;gap:8px;min-height:36px}.choice input{width:20px;height:20px;accent-color:var(--green);flex:none}progress{width:100%;height:9px;accent-color:var(--green)}button,.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--ink);background:var(--accent);color:var(--ink);border-radius:10px;padding:9px 15px;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;border-color:var(--line)}.danger{color:#8d2820;background:#fff4ef;border-color:#dfbdb4}input:not([type=radio]),textarea,select{width:100%;min-width:0;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}input[type=file]{font-size:13px}textarea{resize:vertical}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.field{display:grid;gap:6px}.status{color:#8d2820;overflow-wrap:anywhere}.status:empty{display:none}.pill{display:inline-block;background:#e9eddf;border-radius:30px;padding:4px 10px;font-size:14px}.reasons{list-style:none;padding:0;margin:0;display:grid;gap:12px}.reasons li{border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}.link-row{border-top:1px solid var(--line);padding-top:12px}.link-row input{flex:1 1 180px}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #587347;outline-offset:2px}dialog{width:min(100% - 32px,470px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:24px}dialog::backdrop{background:#18292088}
+
+[hidden]{display:none!important}fieldset{min-width:0;margin-inline:0}footer a{display:inline-flex;align-items:center;min-height:44px}
+
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--green);flex:none}
+
+.lead-option {
+  background: var(--accent);
+  border-color: var(--green);
+  text-align: center;
+  padding-block: clamp(20px, 5vw, 40px);
+}
+
+.lead-option h2 {
+  font-size: 16px;
+}
+
+.lead-option-name {
+  margin-top: 8px;
+  font-size: clamp(32px, 8vw, 56px);
+  font-weight: 800;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
