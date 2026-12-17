@@ -252,6 +252,8 @@ dialog::backdrop { background: #192a2488; }
 .rank-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .rank-arrow { color: var(--muted); }
 .ranking-list .pill { flex: none; }
+.rank-action { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 999px; background: var(--soft); color: var(--green); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.rank-action-icon { font-size: 15px; line-height: 1; }
 .ranking-empty { background: var(--paper); border-radius: 12px; padding: 16px; }
 .starter-panel { background: var(--soft); }
 .starter-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; }

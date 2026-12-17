@@ -175,7 +175,11 @@ async function homePage() {
     list.replaceChildren(node('ol', { class: 'ranking-list' }, entries.map((entry, index) => node('li', {},
       node('a', { href: entry.path }, node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
         node('span', { class: 'rank-title' }, entry.question),
-        entry.closed && node('span', { class: 'pill' }, '投票已结束'), node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
+        entry.closed && node('span', { class: 'pill' }, '投票已结束'),
+        node('span', { class: 'rank-action' },
+          node('span', { class: 'rank-action-icon', 'aria-hidden': true }, entry.closed ? '📊' : '🗳️'),
+          entry.closed ? '看结果' : '去投票'),
+        node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
   }
   const filters = new Map(kinds.map(([kind, label]) => [kind, button(label, () => {
     selected = kind;
