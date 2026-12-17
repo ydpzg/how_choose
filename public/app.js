@@ -551,7 +551,9 @@ async function renderPoll() {
   const parts = [node('div', { class: 'poll-heading stack' },
     node('span', { class: 'pill poll-state' }, data.closed ? '投票已结束' : '可以投票'),
     heading(data.question, data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : null),
-    data.authorName && node('p', { class: 'hint' }, data.authorName + ' 发起的问题')),
+    data.authorName && node('p', { class: 'author-line' },
+      node('span', { class: 'author-label' }, '发起人'),
+      node('span', { class: 'pill author-name' }, data.authorName))),
     ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
     parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
