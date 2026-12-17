@@ -57,14 +57,11 @@ p { line-height: 1.65; }
   letter-spacing: .06em;
   gap: 9px;
 }
-.brand span {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--green);
-  color: var(--paper);
+.brand img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
 .header-action { color: var(--green); font-weight: 700; }
 .header-action:hover, footer a:hover { text-decoration: underline; }
