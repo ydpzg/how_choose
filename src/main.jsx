@@ -402,7 +402,7 @@ function Reasons({ data, refresh, setNotice }) {
     </div><div className="reason-actions" role="group" aria-label="理由操作"><div className="reaction-group">
       <span className="reaction-tooltip" data-tooltip="赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === 1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === 1} aria-label={'赞同这条理由，' + item.likes + ' 人'} onClick={() => reactTo(item, 1)}><ThumbsUp /><span>{item.likes}</span></Button></span>
       <span className="reaction-tooltip" data-tooltip="不赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === -1} aria-label={'不赞同这条理由，' + item.dislikes + ' 人'} onClick={() => reactTo(item, -1)}><ThumbsDown /><span>{item.dislikes}</span></Button></span>
-    </div>{item.removable && <Button type="button" size="sm" variant="destructive" className="gap-1 px-1 text-xs" disabled={busyId === item.id} aria-label="删除这条理由" onClick={() => remove(item)}><Trash2 />删除</Button>}</div></li>;
+    </div>{item.removable && <span className="reaction-tooltip" data-tooltip="删除这条理由"><Button type="button" size="icon" variant="destructive" disabled={busyId === item.id} aria-label="删除这条理由" onClick={() => remove(item)}><Trash2 /></Button></span>}</div></li>;
   })}</ul></Panel>;
 }
 function QuestionFeedback({ data, refresh, setNotice }) {

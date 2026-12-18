@@ -13351,15 +13351,18 @@ function su({ data: e, refresh: t, setNotice: n }) {
 									children: [/* @__PURE__ */ I.jsx(ut, {}), /* @__PURE__ */ I.jsx("span", { children: t.dislikes })]
 								})
 							})]
-						}), t.removable && /* @__PURE__ */ I.jsxs(L, {
-							type: "button",
-							size: "sm",
-							variant: "destructive",
-							className: "gap-1 px-1 text-xs",
-							disabled: r === t.id,
-							"aria-label": "删除这条理由",
-							onClick: () => o(t),
-							children: [/* @__PURE__ */ I.jsx(mt, {}), "删除"]
+						}), t.removable && /* @__PURE__ */ I.jsx("span", {
+							className: "reaction-tooltip",
+							"data-tooltip": "删除这条理由",
+							children: /* @__PURE__ */ I.jsx(L, {
+								type: "button",
+								size: "icon",
+								variant: "destructive",
+								disabled: r === t.id,
+								"aria-label": "删除这条理由",
+								onClick: () => o(t),
+								children: /* @__PURE__ */ I.jsx(mt, {})
+							})
 						})]
 					})]
 				}, t.id);
