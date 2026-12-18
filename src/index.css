@@ -115,10 +115,15 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--backgro
 .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .option-card { min-width: 0; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
 .option-card:has(input:checked) { border-color: var(--primary); background: var(--accent); box-shadow: inset 0 0 0 1px var(--primary); }
+.option-card.is-leading { border-color: #d69a29; background: #fff8e8; box-shadow: inset 0 0 0 1px #d69a29; }
+.option-card > .stack.flex-row { flex-direction: row; align-items: flex-start; justify-content: flex-start; text-align: left; }
+.option-card > .stack.flex-row > span { justify-content: flex-start; text-align: left; }
 .option-card input { accent-color: var(--primary); }
 .option-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--accent); }
 .option-placeholder { display: grid; width: 100%; aspect-ratio: 4 / 3; place-items: center; background: var(--accent); color: var(--primary); font: 700 clamp(44px, 12vw, 96px)/1 Georgia, serif; }
 .poll-state { width: fit-content; }
+.current-leader { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-left: 3px solid var(--citrus); border-radius: 0 10px 10px 0; background: #fff8e8; padding: 10px 12px; }
+.current-leader strong { overflow-wrap: anywhere; font-size: 17px; }
 .lead-option { border-color: var(--primary); background: var(--accent); text-align: left; }
 .lead-option .big-option { font-size: clamp(2rem, 7vw, 3.5rem); font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
 .author-line { display: flex; align-items: center; gap: 8px; }
