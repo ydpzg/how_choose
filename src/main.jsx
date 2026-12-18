@@ -347,7 +347,7 @@ function PollPage() {
   const bestCount = hasResults ? Math.max(...data.options.map(option => option.count || 0)) : 0;
   const leadingOptions = hasResults ? data.options.filter(option => option.count === bestCount) : [];
   return <AppFrame narrow>
-    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /><QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>
+    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /></div>
       {hasResults && <div className="current-leader"><div className="current-leader-copy"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div><span className="result-stamp" aria-label="投票结果">结果</span></div>}
       {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}
       <QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>

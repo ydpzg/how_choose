@@ -13034,16 +13034,12 @@ function ou() {
 						className: "poll-state",
 						children: e.closed ? "投票已结束" : "可以投票"
 					}),
-					/* @__PURE__ */ I.jsxs("div", {
+					/* @__PURE__ */ I.jsx("div", {
 						className: "poll-title-row",
-						children: [/* @__PURE__ */ I.jsx(bl, {
+						children: /* @__PURE__ */ I.jsx(bl, {
 							title: e.question,
 							subtitle: e.closed ? "结束于 " + new Date(e.closed).toLocaleString("zh-CN") : _ ? "你会选哪个？" : void 0
-						}), /* @__PURE__ */ I.jsx(lu, {
-							data: e,
-							refresh: r,
-							setNotice: d
-						})]
+						})
 					}),
 					ee && /* @__PURE__ */ I.jsxs("div", {
 						className: "current-leader",
