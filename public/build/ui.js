@@ -13073,20 +13073,27 @@ function cu() {
 					}),
 					ee && /* @__PURE__ */ F.jsxs("div", {
 						className: "current-leader",
-						children: [
-							/* @__PURE__ */ F.jsxs(uo, {
-								variant: "citrus",
-								children: [/* @__PURE__ */ F.jsx(ve, {
-									size: 15,
-									"aria-hidden": "true"
-								}), "目前答案"]
-							}),
-							/* @__PURE__ */ F.jsx("strong", { children: te.map((e) => e.label).join("、") }),
-							te.length > 1 && /* @__PURE__ */ F.jsx("span", {
-								className: "hint",
-								children: "票数并列"
-							})
-						]
+						children: [/* @__PURE__ */ F.jsxs("div", {
+							className: "current-leader-copy",
+							children: [
+								/* @__PURE__ */ F.jsxs(uo, {
+									variant: "citrus",
+									children: [/* @__PURE__ */ F.jsx(ve, {
+										size: 15,
+										"aria-hidden": "true"
+									}), "目前答案"]
+								}),
+								/* @__PURE__ */ F.jsx("strong", { children: te.map((e) => e.label).join("、") }),
+								te.length > 1 && /* @__PURE__ */ F.jsx("span", {
+									className: "hint",
+									children: "票数并列"
+								})
+							]
+						}), /* @__PURE__ */ F.jsx("span", {
+							className: "result-stamp",
+							"aria-label": "投票结果",
+							children: "结果"
+						})]
 					}),
 					e.authorName && /* @__PURE__ */ F.jsxs("p", {
 						className: "author-line",
