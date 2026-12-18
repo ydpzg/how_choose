@@ -169,22 +169,36 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
   });
   app.get('/api/account/polls', load, async (req, res) => {
     if (!req.account) fail(401, '请先登录，才能查看你的题目。');
+    function pageNumber(value, label) {
+      if (value === undefined) return 1;
+      if (typeof value !== 'string' || !/^\d+$/.test(value)) fail(400, label + '页码无效。');
+      const page = Number(value);
+      if (!Number.isSafeInteger(page) || page < 1 || page > 10000) fail(400, label + '页码无效。');
+      return page;
+    }
+    const questionsPage = pageNumber(req.query.questionsPage, '问题足迹');
+    const participatedPage = pageNumber(req.query.participatedPage, '参与记录');
     const now = Date.now();
-    const polls = await all(`
+    const questionRows = await all(`
       SELECT id, question, closed, created,
         CASE WHEN account_id=? THEN 1 ELSE 0 END AS account_owned
       FROM polls
       WHERE (account_id=? OR owner=?) AND removed IS NULL AND expires>?
-      ORDER BY created DESC, id LIMIT 100
-    `, req.account.account_id, req.account.account_id, req.person, now);
-    const participated = await all(`
+      ORDER BY created DESC, id DESC LIMIT 11 OFFSET ?
+    `, req.account.account_id, req.account.account_id, req.person, now, (questionsPage - 1) * 10);
+    const participatedRows = await all(`
       SELECT p.id, p.question, p.closed, p.final, v.choice, o.label AS chosen, v.created
       FROM votes v JOIN polls p ON p.id=v.poll
       LEFT JOIN images o ON o.id=v.choice AND o.poll=p.id
       WHERE (v.account_id=? OR v.person=?) AND p.removed IS NULL AND p.expires>?
-      ORDER BY v.created DESC, p.id LIMIT 100
-    `, req.account.account_id, req.person, now);
-    res.json({ polls, participated });
+      ORDER BY v.created DESC, p.id DESC LIMIT 11 OFFSET ?
+    `, req.account.account_id, req.person, now, (participatedPage - 1) * 10);
+    res.json({
+      polls: questionRows.slice(0, 10), participated: participatedRows.slice(0, 10),
+      questionsPage, participatedPage,
+      questionsHasNext: questionRows.length > 10,
+      participatedHasNext: participatedRows.length > 10
+    });
   });
   return { enabled, load };
 }

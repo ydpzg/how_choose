@@ -843,7 +843,7 @@ async function completeEmailLink() {
   }
 }
 
-async function accountPage() {
+async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
   const account = await api('/api/account');
   showAccountEntry(Boolean(account.email), account.email);
   const pageHeading = heading(account.email ? '我的账号' : '登录', '登录后，换个设备也能管理保存到账号里的题目。');
@@ -855,31 +855,55 @@ async function accountPage() {
     root.replaceChildren(pageHeading, section(node('h2', {}, '邮箱登录'), emailLogin(accountPage)));
     return;
   }
-  const { polls, participated } = await api('/api/account/polls');
+  const history = await api('/api/account/polls?questionsPage=' + questionsPage + '&participatedPage=' + participatedPage);
+  const { polls, participated, questionsHasNext, participatedHasNext } = history;
   const notice = status();
   const logout = button('退出登录', () => action(logout, notice, async () => {
     await api('/api/auth/logout', { method: 'POST' });
     showAccountEntry(false);
     await accountPage();
   }), 'secondary', 'logout');
+  const dateLabel = timestamp => new Date(timestamp).toLocaleString('zh-CN', {
+    month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+  function pagination(currentPage, hasNext, changePage) {
+    if (currentPage === 1 && !hasNext) return null;
+    const controls = [];
+    if (currentPage > 1) {
+      let previous;
+      previous = button('上一页', () => void action(previous, notice, () => changePage(currentPage - 1)), 'secondary', 'arrow-left');
+      controls.push(previous);
+    }
+    controls.push(node('span', { class: 'hint' }, '第 ' + currentPage + ' 页'));
+    if (hasNext) {
+      let next;
+      next = button('下一页', () => void action(next, notice, () => changePage(currentPage + 1)), 'secondary', 'arrow-right', true);
+      controls.push(next);
+    }
+    return row(controls);
+  }
   const participatedItems = node('ul', { class: 'account-polls' }, participated.map(item => node('li', {},
     node('div', { class: 'account-poll-info' },
       node('a', { href: '/p/' + encodeURIComponent(item.id) }, item.question),
-      node('span', { class: 'hint' }, item.chosen ? '你选了：' + item.chosen : '你的选择已记录')),
+      node('span', { class: 'hint' }, dateLabel(item.created) + ' · ' + (item.chosen ? '你选了：' + item.chosen : '你的选择已记录'))),
     node('span', { class: 'pill' }, item.closed ? '投票已结束' : '进行中'))));
   const questionItems = node('ul', { class: 'account-polls' }, polls.map(item => {
     const accountOwned = Boolean(item.account_owned);
     return node('li', {},
-      node('a', { href: accountOwned ? '/manage/' + encodeURIComponent(item.id) : '/p/' + encodeURIComponent(item.id) }, item.question),
+      node('div', { class: 'account-poll-info' },
+        node('a', { href: accountOwned ? '/manage/' + encodeURIComponent(item.id) : '/p/' + encodeURIComponent(item.id) }, item.question),
+        node('span', { class: 'hint' }, dateLabel(item.created))),
       node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'));
   }));
   root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, node('strong', {}, '登录邮箱'), ' · ' + account.email), logout), notice),
     section(node('h2', {}, '我参与过的投票'),
       participated.length ? participatedItems : node('p', {}, '你参与过的投票会显示在这里。'),
+      pagination(history.participatedPage, participatedHasNext, page => accountPage({ questionsPage: history.questionsPage, participatedPage: page })),
       row(link('去看看大家在选什么', '/', 'arrow-right', true))),
     section(node('h2', {}, '我的问题足迹'),
       node('p', { class: 'hint' }, '账号里的题目可直接管理。当前浏览器发起但尚未加入账号的旧题，请用原管理链接管理或认领。'),
       polls.length ? questionItems : node('p', {}, '你发起的问题会显示在这里。登录后发布的问题，以及当前浏览器里发起的问题都会收录。'),
+      pagination(history.questionsPage, questionsHasNext, page => accountPage({ questionsPage: page, participatedPage: history.participatedPage })),
       row(link('发个问题', '/new'))));
 }
 

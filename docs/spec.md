@@ -12,7 +12,7 @@
 | 投票 | POST /api/polls/{id}/votes 提交选项 ID 和可选理由。重复提交返回原投票状态，保持首票 |
 | 理由评价 | POST /api/polls/{id}/votes/{voteId}/reaction 提交 1（赞同）、-1（不赞同）或 0（取消）。每个浏览器对每条理由保留一项评价；投票后或题目结题后可评价 |
 | 管理和举报 | POST /api/polls/{id}/close 发布最终选项，DELETE /api/polls/{id} 删除，DELETE /api/polls/{id}/votes/{voteId}/reason 清除理由，POST /api/polls/{id}/reports 提交举报 |
-| 账号足迹 | GET /api/account/polls 返回最近 100 条参与记录和问题足迹；包含账号关联记录及当前浏览器的匿名旧记录 |
+| 账号足迹 | GET /api/account/polls?questionsPage=N&participatedPage=N 分别返回参与记录和问题足迹，每栏每页最多 10 条，按时间倒序；包含账号关联记录及当前浏览器的匿名旧记录 |
 
 ## 数据
 
