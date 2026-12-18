@@ -604,11 +604,38 @@ async function renderPoll() {
   const canClose = manager && !data.closed;
   const submit = node('button', { type: 'submit', class: 'icon-action' },
     actionLabel(canClose ? '公布我的选择' : '投这一票', 'check'));
+  async function animateVote() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+    const selected = form.querySelector('input[name="choice"]:checked')?.closest('.poll-option');
+    const question = root.querySelector('.poll-heading h1');
+    if (!selected || !question) return;
+    const origin = selected.getBoundingClientRect();
+    const destination = question.getBoundingClientRect();
+    const startX = origin.left + origin.width / 2 - 9;
+    const startY = origin.top + origin.height / 2 - 9;
+    const endX = destination.left + destination.width / 2 - 9;
+    const endY = destination.top + destination.height / 2 - 9;
+    const layer = node('span', { class: 'vote-ball-layer', 'aria-hidden': true });
+    document.body.append(layer);
+    const ball = node('span', { class: 'vote-ball' });
+    ball.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
+    layer.append(ball);
+    const animation = ball.animate([
+      { transform: `translate3d(${startX}px, ${startY}px, 0) scale(.65)` },
+      { transform: `translate3d(${startX + (endX - startX) * .46}px, ${startY + (endY - startY) * .46 - 28}px, 0) scale(1.12)`, offset: .48 },
+      { transform: `translate3d(${endX}px, ${endY - 5}px, 0) scale(.86)`, offset: .82 },
+      { transform: `translate3d(${endX}px, ${endY}px, 0) scale(.35)`, opacity: 0 }
+    ], { duration: 620, easing: 'cubic-bezier(.22,.75,.3,1)' });
+    try { await animation.finished; } catch { /* The vote remains available if the animation is interrupted. */ }
+    ball.remove();
+  }
   const form = node('form', { class: 'section stack poll-form', onsubmit: event => {
     event.preventDefault();
     const choice = new FormData(form).get('choice');
+    if (!choice) return;
     if (canClose && !confirm('公布后，这道题就不能再投票了。打开投票链接的人都能看到你的选择。')) return;
     void action(submit, notice, async () => {
+      if (canVote) await animateVote();
       await api(pollPath + (canClose ? '/close' : '/votes'), {
         method: 'POST', body: { choice, ...(canVote ? { share, reason: reason.value } : {}) }
       });

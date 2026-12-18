@@ -275,6 +275,8 @@ dialog::backdrop { background: #192a2488; }
 .submit-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
 
 .poll-heading { gap: 8px; }
+.vote-ball-layer { position: fixed; inset: 0; z-index: 1000; overflow: visible; pointer-events: none; }
+.vote-ball { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border: 2px solid #fff8df; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff6d8 0 9%, #e3a331 18% 52%, #bb651f 100%); box-shadow: 0 2px 8px #192a2455; will-change: transform, opacity; }
 .poll-heading .poll-state { justify-self: start; }
 .poll-heading .hint { margin-top: 0; }
 .poll-options { gap: 10px; }
