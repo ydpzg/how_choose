@@ -46,12 +46,12 @@ setActionLabel(headerAction, headerAction.textContent, 'plus');
 let accountEntryVersion = 0;
 function showAccountEntry(signedIn, email) {
   accountEntryVersion++;
-  const label = signedIn ? email || '我的账号' : '登录';
+  const label = signedIn ? email || '我的信息' : '登录';
   setActionLabel(accountEntry, label, 'user');
   accountEntry.classList.toggle('has-email', Boolean(signedIn && email));
   if (signedIn && email) {
     accountEntry.title = email;
-    accountEntry.setAttribute('aria-label', email + '，打开我的账号');
+    accountEntry.setAttribute('aria-label', email + '，打开我的信息');
   } else {
     accountEntry.removeAttribute('title');
     accountEntry.removeAttribute('aria-label');
