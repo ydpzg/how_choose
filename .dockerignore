@@ -1,0 +1,10 @@
+.git
+.vercel
+node_modules
+data
+public/build
+coverage
+.env
+.env.*
+!.env.example
+npm-debug.log*
