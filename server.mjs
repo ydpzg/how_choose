@@ -286,6 +286,17 @@ app.get('/api/polls/:id', async (req, res) => {
       ...reason, authorName: author_name || null, myReaction: my_reaction ?? 0,
       removable: manager || person === req.person
     }));
+    data.questionFeedback = (await all(`
+      SELECT f.id, f.message, f.created, f.author_name,
+        (SELECT count(*) FROM question_feedback_reactions r WHERE r.feedback=f.id AND r.value=1) AS likes,
+        (SELECT count(*) FROM question_feedback_reactions r WHERE r.feedback=f.id AND r.value=-1) AS dislikes,
+        (SELECT value FROM question_feedback_reactions r WHERE r.feedback=f.id AND r.person=?) AS my_reaction,
+        f.person
+      FROM question_feedback f WHERE f.poll=? ORDER BY f.created
+    `, req.person, row.id)).map(({ person, author_name, my_reaction, ...entry }) => ({
+      ...entry, authorName: author_name || null, myReaction: my_reaction ?? 0,
+      removable: manager || person === req.person
+    }));
   }
   if (manager && aiEnabled) {
     const analyses = await all('SELECT kind, version, result FROM analyses WHERE poll=?', row.id);
@@ -401,6 +412,40 @@ app.post('/api/polls/:id/votes/:vote/reaction', async (req, res) => {
       await run(`INSERT INTO reason_reactions (vote, person, value, created) VALUES (?, ?, ?, ?)
         ON CONFLICT (vote, person) DO UPDATE SET value=excluded.value, created=excluded.created`,
       reason.id, req.person, value, Date.now());
+    }
+  });
+  res.sendStatus(204);
+});
+app.post('/api/polls/:id/feedback', async (req, res) => {
+  const message = field(req.body?.message, 200, '反馈内容', true);
+  await atomic(async () => {
+    const row = await poll(req.params.id);
+    if (!row.closed && !authorized(req, row) && !await get('SELECT 1 FROM votes WHERE poll=? AND person=?', row.id, req.person)) {
+      fail(403, '投票后即可反馈这道问题。');
+    }
+    const id = random();
+    await run(`INSERT INTO question_feedback (id, poll, person, message, author_name, created)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (poll, person) DO UPDATE SET
+      message=excluded.message, author_name=excluded.author_name, created=excluded.created`,
+    id, row.id, req.person, message, maskedAccountName(req.account?.email), Date.now());
+  });
+  res.sendStatus(204);
+});
+app.post('/api/polls/:id/feedback/:feedback/reaction', async (req, res) => {
+  const value = req.body?.value;
+  if (![1, -1, 0].includes(value)) fail(400, '请选择赞成、反对或取消评价。');
+  await atomic(async () => {
+    const row = await poll(req.params.id);
+    const visible = row.closed || authorized(req, row) || await get('SELECT 1 FROM votes WHERE poll=? AND person=?', row.id, req.person);
+    if (!visible) fail(403, '投票后即可评价这条反馈。');
+    const feedback = await get('SELECT id FROM question_feedback WHERE poll=? AND id=?', row.id, req.params.feedback);
+    if (!feedback) fail(404, '这条反馈已不可用。');
+    if (value === 0) {
+      await run('DELETE FROM question_feedback_reactions WHERE feedback=? AND person=?', feedback.id, req.person);
+    } else {
+      await run(`INSERT INTO question_feedback_reactions (feedback, person, value, created) VALUES (?, ?, ?, ?)
+        ON CONFLICT (feedback, person) DO UPDATE SET value=excluded.value, created=excluded.created`,
+      feedback.id, req.person, value, Date.now());
     }
   });
   res.sendStatus(204);

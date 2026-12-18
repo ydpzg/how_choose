@@ -372,6 +372,7 @@ function PollPage() {
       </CardContent></Card>
     </form>
     {data.reasons?.length > 0 && <Reasons data={data} refresh={refresh} setNotice={setNotice} />}
+    {data.total !== undefined && <QuestionFeedback data={data} refresh={refresh} setNotice={setNotice} />}
     {manager && <ManagerPanels data={data} refresh={refresh} setNotice={setNotice} dialogRef={dialogRef} />}
     {!manager && data.total !== undefined && <Panel title="再看看其他人正在纠结什么" description="大家也在帮其他人做选择。" action={<Button asChild variant="secondary" size="icon"><a href="/" aria-label="去首页看完整榜单" title="去首页看完整榜单"><ArrowUpRight /></a></Button>}><RelatedPolls selected={tab} onChange={setTab} loader={related} /></Panel>}
     {!manager && <div className="row-actions panel"><Button asChild variant="secondary"><a href={'/new?from=' + encodeURIComponent(pollId)}><Plus />我也想发个问题</a></Button><ReportControl /></div>}
@@ -403,6 +404,33 @@ function Reasons({ data, refresh, setNotice }) {
       <span className="reaction-tooltip" data-tooltip="不赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === -1} aria-label={'不赞同这条理由，' + item.dislikes + ' 人'} onClick={() => reactTo(item, -1)}><ThumbsDown /><span>{item.dislikes}</span></Button></span>
     </div>{item.removable && <Button type="button" size="sm" variant="destructive" className="gap-1 px-1 text-xs" disabled={busyId === item.id} aria-label="删除这条理由" onClick={() => remove(item)}><Trash2 />删除</Button>}</div></li>;
   })}</ul></Panel>;
+}
+function QuestionFeedback({ data, refresh, setNotice }) {
+  const ownFeedback = data.questionFeedback?.find(item => item.removable);
+  const [message, setMessage] = useState(() => ownFeedback?.message || '');
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    if (!message.trim() || busy) return;
+    setBusy(true); setNotice('');
+    try { await api(pollPath + '/feedback', { method: 'POST', body: { message } }); await refresh(); setNotice('问题反馈已保存。'); }
+    catch (cause) { setNotice(cause.message || '反馈暂时未能保存。'); }
+    finally { setBusy(false); }
+  }
+  async function react(item, value) {
+    try { await api(pollPath + '/feedback/' + item.id + '/reaction', { method: 'POST', body: { value: item.myReaction === value ? 0 : value } }); await refresh(); }
+    catch (cause) { setNotice(cause.message || '操作暂时未能完成。'); }
+  }
+  return <Panel title="对这道问题的反馈" description="说说题目是否清楚、选项是否合适。">
+    <form className="stack" onSubmit={submit}><Textarea rows={3} maxLength={200} value={message} onChange={event => setMessage(event.target.value)} placeholder="写下你对这道问题的看法，最多 200 字" aria-label="对这道问题的反馈" />
+      <Button type="submit" disabled={!message.trim() || busy} className="self-start">{busy ? '正在保存…' : ownFeedback ? '更新我的反馈' : '提交反馈'}</Button></form>
+    {data.questionFeedback?.length > 0 && <ul className="question-feedback-list m-0 list-none p-0">{data.questionFeedback.map(item => <li className="question-feedback-item" key={item.id}>
+      <p className="whitespace-pre-wrap break-words">{item.message}</p>
+      <div className="reason-meta"><span><UserRound size={14} aria-hidden="true" />{item.authorName || '匿名用户'}</span><time dateTime={new Date(item.created).toISOString()}><Clock3 size={14} aria-hidden="true" />{new Date(item.created).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
+      <div className="reaction-group"><span className="reaction-tooltip" data-tooltip="赞同这条反馈"><Button type="button" size="sm" variant={item.myReaction === 1 ? 'default' : 'secondary'} className="reaction-icon-button" aria-pressed={item.myReaction === 1} aria-label={'赞同这条反馈，' + item.likes + ' 人'} onClick={() => react(item, 1)}><ThumbsUp /><span>{item.likes}</span></Button></span>
+        <span className="reaction-tooltip" data-tooltip="不赞同这条反馈"><Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="reaction-icon-button" aria-pressed={item.myReaction === -1} aria-label={'不赞同这条反馈，' + item.dislikes + ' 人'} onClick={() => react(item, -1)}><ThumbsDown /><span>{item.dislikes}</span></Button></span></div>
+    </li>)}</ul>}
+  </Panel>;
 }
 function RelatedPolls({ selected, onChange, loader }) {
   const [entries, setEntries] = useState(null);

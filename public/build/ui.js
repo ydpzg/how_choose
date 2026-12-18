@@ -13209,7 +13209,12 @@ function ou() {
 				refresh: r,
 				setNotice: d
 			}),
-			dl && /* @__PURE__ */ I.jsx(uu, {
+			e.total !== void 0 && /* @__PURE__ */ I.jsx(cu, {
+				data: e,
+				refresh: r,
+				setNotice: d
+			}),
+			dl && /* @__PURE__ */ I.jsx(du, {
 				data: e,
 				refresh: r,
 				setNotice: d,
@@ -13229,7 +13234,7 @@ function ou() {
 						children: /* @__PURE__ */ I.jsx(ue, {})
 					})
 				}),
-				children: /* @__PURE__ */ I.jsx(cu, {
+				children: /* @__PURE__ */ I.jsx(lu, {
 					selected: f,
 					onChange: p,
 					loader: g
@@ -13244,7 +13249,7 @@ function ou() {
 						href: "/new?from=" + encodeURIComponent(fl),
 						children: [/* @__PURE__ */ I.jsx(it, {}), "我也想发个问题"]
 					})
-				}), /* @__PURE__ */ I.jsx(lu, {})]
+				}), /* @__PURE__ */ I.jsx(uu, {})]
 			})
 		]
 	});
@@ -13362,7 +13367,114 @@ function su({ data: e, refresh: t, setNotice: n }) {
 		})
 	});
 }
-function cu({ selected: e, onChange: t, loader: n }) {
+function cu({ data: e, refresh: t, setNotice: n }) {
+	let r = e.questionFeedback?.find((e) => e.removable), [i, a] = T.useState(() => r?.message || ""), [o, s] = T.useState(!1);
+	async function c(e, r) {
+		try {
+			await R(pl + "/feedback/" + e.id + "/reaction", {
+				method: "POST",
+				body: { value: e.myReaction === r ? 0 : r }
+			}), await t();
+		} catch (e) {
+			n(e.message || "操作暂时未能完成。");
+		}
+	}
+	return /* @__PURE__ */ I.jsxs(z, {
+		title: "对这道问题的反馈",
+		description: "说说题目是否清楚、选项是否合适。",
+		children: [/* @__PURE__ */ I.jsxs("form", {
+			className: "stack",
+			onSubmit: async function(e) {
+				if (e.preventDefault(), i.trim() && !o) {
+					s(!0), n("");
+					try {
+						await R(pl + "/feedback", {
+							method: "POST",
+							body: { message: i }
+						}), await t(), n("问题反馈已保存。");
+					} catch (e) {
+						n(e.message || "反馈暂时未能保存。");
+					} finally {
+						s(!1);
+					}
+				}
+			},
+			children: [/* @__PURE__ */ I.jsx(ol, {
+				rows: 3,
+				maxLength: 200,
+				value: i,
+				onChange: (e) => a(e.target.value),
+				placeholder: "写下你对这道问题的看法，最多 200 字",
+				"aria-label": "对这道问题的反馈"
+			}), /* @__PURE__ */ I.jsx(L, {
+				type: "submit",
+				disabled: !i.trim() || o,
+				className: "self-start",
+				children: o ? "正在保存…" : r ? "更新我的反馈" : "提交反馈"
+			})]
+		}), e.questionFeedback?.length > 0 && /* @__PURE__ */ I.jsx("ul", {
+			className: "question-feedback-list m-0 list-none p-0",
+			children: e.questionFeedback.map((e) => /* @__PURE__ */ I.jsxs("li", {
+				className: "question-feedback-item",
+				children: [
+					/* @__PURE__ */ I.jsx("p", {
+						className: "whitespace-pre-wrap break-words",
+						children: e.message
+					}),
+					/* @__PURE__ */ I.jsxs("div", {
+						className: "reason-meta",
+						children: [/* @__PURE__ */ I.jsxs("span", { children: [/* @__PURE__ */ I.jsx(vt, {
+							size: 14,
+							"aria-hidden": "true"
+						}), e.authorName || "匿名用户"] }), /* @__PURE__ */ I.jsxs("time", {
+							dateTime: new Date(e.created).toISOString(),
+							children: [/* @__PURE__ */ I.jsx(ge, {
+								size: 14,
+								"aria-hidden": "true"
+							}), new Date(e.created).toLocaleString("zh-CN", {
+								month: "numeric",
+								day: "numeric",
+								hour: "2-digit",
+								minute: "2-digit"
+							})]
+						})]
+					}),
+					/* @__PURE__ */ I.jsxs("div", {
+						className: "reaction-group",
+						children: [/* @__PURE__ */ I.jsx("span", {
+							className: "reaction-tooltip",
+							"data-tooltip": "赞同这条反馈",
+							children: /* @__PURE__ */ I.jsxs(L, {
+								type: "button",
+								size: "sm",
+								variant: e.myReaction === 1 ? "default" : "secondary",
+								className: "reaction-icon-button",
+								"aria-pressed": e.myReaction === 1,
+								"aria-label": "赞同这条反馈，" + e.likes + " 人",
+								onClick: () => c(e, 1),
+								children: [/* @__PURE__ */ I.jsx(ft, {}), /* @__PURE__ */ I.jsx("span", { children: e.likes })]
+							})
+						}), /* @__PURE__ */ I.jsx("span", {
+							className: "reaction-tooltip",
+							"data-tooltip": "不赞同这条反馈",
+							children: /* @__PURE__ */ I.jsxs(L, {
+								type: "button",
+								size: "sm",
+								variant: e.myReaction === -1 ? "default" : "secondary",
+								className: "reaction-icon-button",
+								"aria-pressed": e.myReaction === -1,
+								"aria-label": "不赞同这条反馈，" + e.dislikes + " 人",
+								onClick: () => c(e, -1),
+								children: [/* @__PURE__ */ I.jsx(ut, {}), /* @__PURE__ */ I.jsx("span", { children: e.dislikes })]
+							})
+						})]
+					})
+				]
+			}, e.id))
+		})]
+	});
+}
+function lu({ selected: e, onChange: t, loader: n }) {
 	let [r, i] = T.useState(null), [a, o] = T.useState("");
 	return T.useEffect(() => {
 		let e = !0;
@@ -13387,7 +13499,7 @@ function cu({ selected: e, onChange: t, loader: n }) {
 		})]
 	});
 }
-function lu() {
+function uu() {
 	let e = T.useRef(null), [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1);
 	return /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsxs(L, {
 		type: "button",
@@ -13452,7 +13564,7 @@ function lu() {
 		})
 	})] });
 }
-function uu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
+function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 	let [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(null), [u, d] = T.useState(!1);
 	iu(e);
 	async function f(e) {
@@ -13490,7 +13602,7 @@ function uu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 				}) : /* @__PURE__ */ I.jsx(I.Fragment, { children: /* @__PURE__ */ I.jsx(xl, {
 					icon: vt,
 					onClick: () => {
-						l(/* @__PURE__ */ I.jsx(pu, { onSignedIn: async () => {
+						l(/* @__PURE__ */ I.jsx(mu, { onSignedIn: async () => {
 							r.current?.close(), await t();
 						} })), r.current?.showModal();
 					},
@@ -13526,14 +13638,14 @@ function uu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 					/* @__PURE__ */ I.jsx(B, { children: i })
 				]
 			}),
-			e.aiEnabled && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(fu, {
+			e.aiEnabled && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(pu, {
 				data: e,
 				kind: "judgment"
-			}), /* @__PURE__ */ I.jsx(fu, {
+			}), /* @__PURE__ */ I.jsx(pu, {
 				data: e,
 				kind: "feedback"
 			})] }),
-			/* @__PURE__ */ I.jsx(du, {
+			/* @__PURE__ */ I.jsx(fu, {
 				data: e,
 				setNotice: n,
 				refresh: t
@@ -13573,7 +13685,7 @@ function uu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 		]
 	});
 }
-function du({ data: e, refresh: t }) {
+function fu({ data: e, refresh: t }) {
 	let [n, r] = T.useState(""), i = {
 		wechat: "微信",
 		generic: "普通分享",
@@ -13659,7 +13771,7 @@ function du({ data: e, refresh: t }) {
 		})
 	});
 }
-function fu({ data: e, kind: t }) {
+function pu({ data: e, kind: t }) {
 	let n = t === "judgment", r = n && e.options.some((e) => e.hasImage), [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(!1), [u, d] = T.useState(e.ai?.find((e) => e.kind === t)), [f, p] = T.useState(""), [m, h] = T.useState(!1), g = (t) => e.options[t - 1]?.label;
 	return /* @__PURE__ */ I.jsxs(z, {
 		title: n ? "AI 建议" : "AI 反馈摘要",
@@ -13771,7 +13883,7 @@ function fu({ data: e, kind: t }) {
 		})]
 	});
 }
-function pu({ onSignedIn: e }) {
+function mu({ onSignedIn: e }) {
 	let [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1), [s, c] = T.useState(!1), [l, u] = T.useState(""), d = T.useRef(null);
 	async function f() {
 		if (d.current?.reportValidity()) {
@@ -13873,7 +13985,7 @@ function pu({ onSignedIn: e }) {
 		]
 	});
 }
-function mu() {
+function hu() {
 	let [e, t] = T.useState(null), [n, r] = T.useState(null), [i, a] = T.useState(""), o = Math.max(1, Number(sl.get("questionsPage")) || 1), s = Math.max(1, Number(sl.get("participatedPage")) || 1), c = T.useCallback(async () => {
 		let e = await R("/api/account");
 		t(e), e.email && r(await R("/api/account/polls?questionsPage=" + o + "&participatedPage=" + s));
@@ -13914,7 +14026,7 @@ function mu() {
 					}),
 					/* @__PURE__ */ I.jsx(B, { children: i })
 				]
-			}), n && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(hu, {
+			}), n && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(gu, {
 				title: "我参与过的投票",
 				items: n.participated,
 				currentPage: n.participatedPage,
@@ -13922,7 +14034,7 @@ function mu() {
 				makeHref: (e) => "/account?questionsPage=" + n.questionsPage + "&participatedPage=" + e,
 				empty: "你参与过的投票会显示在这里。",
 				participated: !0
-			}), /* @__PURE__ */ I.jsx(hu, {
+			}), /* @__PURE__ */ I.jsx(gu, {
 				title: "我的问题足迹",
 				items: n.polls,
 				currentPage: n.questionsPage,
@@ -13932,7 +14044,7 @@ function mu() {
 			})] })]
 		}) : /* @__PURE__ */ I.jsx(z, {
 			title: "邮箱登录",
-			children: /* @__PURE__ */ I.jsx(pu, { onSignedIn: () => {
+			children: /* @__PURE__ */ I.jsx(mu, { onSignedIn: () => {
 				location.reload();
 			} })
 		}) : /* @__PURE__ */ I.jsxs(z, {
@@ -13953,7 +14065,7 @@ function mu() {
 		}), /* @__PURE__ */ I.jsx(B, { children: i })]
 	});
 }
-function hu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
+function gu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
 	let s = (e) => new Date(e).toLocaleString("zh-CN", {
 		month: "numeric",
 		day: "numeric",
@@ -14044,7 +14156,7 @@ function hu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, 
 		]
 	});
 }
-function gu() {
+function _u() {
 	let [e, t] = T.useState(""), [n, r] = T.useState(null), [i, a] = T.useState(""), [o, s] = T.useState(!1);
 	async function c() {
 		s(!0), a("");
@@ -14141,7 +14253,7 @@ function gu() {
 		]
 	});
 }
-function _u() {
+function vu() {
 	return /* @__PURE__ */ I.jsxs(Cl, {
 		narrow: !0,
 		children: [/* @__PURE__ */ I.jsx(bl, { title: "隐私说明" }), /* @__PURE__ */ I.jsxs(z, {
@@ -14156,7 +14268,7 @@ function _u() {
 		})]
 	});
 }
-function vu() {
+function yu() {
 	let [e, t] = T.useState("正在确认你的登录链接。");
 	return T.useEffect(() => {
 		let e = new URLSearchParams(location.hash.slice(1)), n = e.get("access_token"), r = e.get("type"), i = e.has("error") || e.has("error_code") || sl.has("error") || sl.has("error_code");
@@ -14180,7 +14292,7 @@ function vu() {
 		})]
 	});
 }
-function yu() {
+function bu() {
 	return /* @__PURE__ */ I.jsxs(Cl, {
 		narrow: !0,
 		children: [/* @__PURE__ */ I.jsx(bl, { title: "这个分享链接已经失效了。" }), /* @__PURE__ */ I.jsx(L, {
@@ -14198,5 +14310,5 @@ xt.createRoot(document.querySelector("#app")).render(/* @__PURE__ */ I.jsx(funct
 		document.querySelector("#app")?.setAttribute("aria-busy", "false");
 	}, []);
 	let e = cl === "auth" && ll === "callback" || !cl && ul.has("access_token");
-	return cl === "new" ? /* @__PURE__ */ I.jsx(tu, {}) : cl === "p" || dl ? /* @__PURE__ */ I.jsx(ou, {}) : cl === "account" ? /* @__PURE__ */ I.jsx(mu, {}) : cl === "privacy" ? /* @__PURE__ */ I.jsx(_u, {}) : cl === "ops" ? /* @__PURE__ */ I.jsx(gu, {}) : cl === "s" ? /* @__PURE__ */ I.jsx(yu, {}) : e ? /* @__PURE__ */ I.jsx(vu, {}) : /* @__PURE__ */ I.jsx(H, {});
+	return cl === "new" ? /* @__PURE__ */ I.jsx(tu, {}) : cl === "p" || dl ? /* @__PURE__ */ I.jsx(ou, {}) : cl === "account" ? /* @__PURE__ */ I.jsx(hu, {}) : cl === "privacy" ? /* @__PURE__ */ I.jsx(vu, {}) : cl === "ops" ? /* @__PURE__ */ I.jsx(_u, {}) : cl === "s" ? /* @__PURE__ */ I.jsx(bu, {}) : e ? /* @__PURE__ */ I.jsx(yu, {}) : /* @__PURE__ */ I.jsx(H, {});
 }, {}));
