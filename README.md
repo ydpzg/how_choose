@@ -4,6 +4,8 @@
 
 当前提供可本地运行的 Web 试用版，覆盖发题、匿名投票、结果和理由、结题、举报下架及带归因的微信 H5 分享入口。
 
+前端使用 React、Tailwind CSS 和 shadcn/ui 组件；Vite 在 `npm start` 前生成由 Express 提供的静态资源。现有 Express 页面路由、SEO 元信息和 API 保持服务端处理。
+
 ## 本地运行
 
 需要 Node.js 22.13 或更高版本。
@@ -26,6 +28,7 @@ AI 已暂缓进入本轮试用，默认关闭。单独验证 AI 时，在隔离�
 | 文档 | 用途 |
 |---|---|
 | [当前版本验收报告](docs/qa-acceptance-current.md) | 本地功能验收、缺陷和待验证项 |
+| [前端迁移像素验收](docs/qa-report-2026-12-18.md) | React + shadcn/ui 桌面与移动端验收 |
 | [界面设计稿](docs/design/design-spec.md) · [可点击原型](docs/design/prototype.html) | 首页、发题、投票和管理的界面交付 |
 | [首页发现与榜单](docs/home-discovery.md) | 公开规则、热点排序和新手示例 |
 | [搜索可见性与分享预览](docs/seo.md) | 公开索引、站点地图和部署验收 |

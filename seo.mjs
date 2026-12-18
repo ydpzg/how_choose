@@ -46,13 +46,10 @@ export function makeSeo(uploadLimitMb) {
       meta('name', 'twitter:image', image),
       meta('name', 'twitter:image:alt', '帮我选品牌图标')
     ].filter(Boolean).join('\n  ');
-    const pageClass = req.path === '/' ? 'home-page' : req.path === '/new' ? 'create-page' :
-      req.path.startsWith('/p/') || req.path.startsWith('/manage/') ? 'poll-page' : 'utility-page';
     let html = template.replace('<!-- metadata -->', () => tags)
-      .replace('<!-- page-class -->', () => pageClass)
       .replace('<!-- initial-content -->', () => content);
     if (status === 404) {
-      html = html.replace(' aria-busy="true"', '').replace('  <script type="module" src="/app.js"></script>\n', '');
+      html = html.replace(' aria-busy="true"', '').replace('  <script type="module" src="/build/ui.js"></script>\n', '');
     }
     res.set('Cache-Control', 'private, no-store');
     if (!indexed) res.set('X-Robots-Tag', robots);
@@ -60,21 +57,21 @@ export function makeSeo(uploadLimitMb) {
   }
 
   function intro(title, description, links = '') {
-    return '<section class="card product-panel"><div class="card-body vstack gap-3"><h1>' + escape(title) +
-      '</h1><p class="lede">' + escape(description) + '</p>' + links + '</div></section>';
+    return '<section class="seo-content"><h1>' + escape(title) +
+      '</h1><p class="lede">' + escape(description) + '</p>' + links + '</section>';
   }
 
   return {
     preview,
     url,
     home(req, res, topics) {
-      const latest = topics.length ? '<h2>最新公开问题</h2><ol class="list-group list-group-flush ranking-list">' +
-        topics.map(topic => '<li class="list-group-item p-0"><a class="list-group-item list-group-item-action" href="' + escape(pollPath(topic.id)) + '">' + escape(topic.question) + '</a></li>').join('') +
+      const latest = topics.length ? '<h2>最新公开问题</h2><ol class="seo-list">' +
+        topics.map(topic => '<li><a href="' + escape(pollPath(topic.id)) + '">' + escape(topic.question) + '</a></li>').join('') +
         '</ol>' : '';
       render(req, res, {
         title: homeTitle, description: homeDescription, path: '/', index: true,
         content: intro('拿不准？让陌生人替你选，从此不再纠结。', homeDescription,
-          '<p><a class="btn btn-primary" href="/new">发个问题</a></p>' + latest)
+          '<p><a class="seo-cta" href="/new">发个问题</a></p>' + latest)
       });
     },
     poll(req, res, row) {
@@ -92,7 +89,7 @@ export function makeSeo(uploadLimitMb) {
       const description = '你可以回首页看看其他公开问题。';
       render(req, res, {
         title: title + titleSuffix, description, status: 404,
-        content: intro(title, description, '<p><a class="btn btn-primary" href="/">回首页</a></p>')
+        content: intro(title, description, '<p><a class="seo-cta" href="/">回首页</a></p>')
       });
     },
     sitemap(req, polls) {

@@ -20,7 +20,7 @@ Vercel 项目为 `ydpzgs-projects/how-choose`，试用域名为 `https://how-cho
 
 ## 发布验收
 
-1. 运行 `npm test`，确认本地流程通过。用隔离 PostgreSQL 数据库再次跑回归测试。
+1. 运行 `npm ci`、`npm run build` 和 `npm test`，确认前端资源构建与本地流程通过。Vercel 项目已由 `vercel.json` 指定构建命令；用隔离 PostgreSQL 数据库再次跑回归测试。
 2. 从已连接 Vercel 项目的工作目录执行 `vercel deploy --prod`。确认部署状态与项目域名。
 3. 运行 `node scripts/smoke.mjs https://how-choose.vercel.app`。脚本创建测试题并在验证后删除，覆盖发布去重、匿名投票、微信入口标记、题主结题、原入口回访及分享撤销。
 4. 用微信好友和群聊各完成一次实机测试，核对题主侧的打开数、票数和回访。记录设备、版本、测试日期和结果。
