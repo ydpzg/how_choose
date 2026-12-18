@@ -49,7 +49,7 @@ export function makeSeo(uploadLimitMb) {
     let html = template.replace('<!-- metadata -->', () => tags)
       .replace('<!-- initial-content -->', () => content);
     if (status === 404) {
-      html = html.replace(' aria-busy="true"', '').replace('  <script type="module" src="/build/ui.js"></script>\n', '');
+      html = html.replace(' aria-busy="true"', '').replace(/  <script type="module" src="\/build\/ui\.js(?:\?[^\"]*)?"><\/script>\n/, '');
     }
     res.set('Cache-Control', 'private, no-store');
     if (!indexed) res.set('X-Robots-Tag', robots);
