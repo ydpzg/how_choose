@@ -109,7 +109,9 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--backgro
 .rank-number.top-3 { border-radius: 50%; background: #eed0b7; color: #75401f; }
 .ranking-title { min-width: 0; flex: 1; overflow-wrap: anywhere; font-weight: 650; }
 .ranking-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; border-radius: 999px; background: var(--accent); padding: 5px 9px; color: var(--primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.starter-option { border: 1px solid #ffffffaa; border-radius: 999px; background: var(--card); padding: 7px 12px; color: var(--primary); font-size: 13px; }
+.starter-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 8px; }
+.starter-option { display: flex; min-height: 48px; min-width: 0; align-items: center; gap: 9px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 10px 12px; color: var(--foreground); font-size: 14px; font-weight: 650; box-shadow: 0 1px 2px #192a2410; }
+.starter-radio { width: 17px; height: 17px; flex: 0 0 auto; border: 2px solid #8d9b8f; border-radius: 50%; background: var(--card); }
 .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .option-card { min-width: 0; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
 .option-card:has(input:checked) { border-color: var(--primary); background: var(--accent); box-shadow: inset 0 0 0 1px var(--primary); }

@@ -12410,10 +12410,13 @@ function eu() {
 		children: [
 			/* @__PURE__ */ F.jsx("h3", { children: i.question }),
 			/* @__PURE__ */ F.jsx("ul", {
-				className: "row-actions list-none p-0",
-				children: i.options.map((e) => /* @__PURE__ */ F.jsx("li", {
+				className: "starter-options list-none p-0",
+				children: i.options.map((e) => /* @__PURE__ */ F.jsxs("li", {
 					className: "starter-option",
-					children: e
+					children: [/* @__PURE__ */ F.jsx("span", {
+						className: "starter-radio",
+						"aria-hidden": "true"
+					}), e]
 				}, e))
 			}),
 			/* @__PURE__ */ F.jsx(I, {

@@ -134,7 +134,7 @@ function StarterPanel() {
   const item = starterExamples[index];
   return <Panel title="不知道怎么问？试试这些" className="starter-panel">
     <h3>{item.question}</h3>
-    <ul className="row-actions list-none p-0">{item.options.map(option => <li key={option} className="starter-option">{option}</li>)}</ul>
+    <ul className="starter-options list-none p-0">{item.options.map(option => <li key={option} className="starter-option"><span className="starter-radio" aria-hidden="true" />{option}</li>)}</ul>
     <Button asChild className="self-start"><a href={'/new?example=' + encodeURIComponent(item.id)}>用这个例子 <ArrowRight size={16} /></a></Button>
     <div className="row-actions"><ActionButton icon={ArrowLeft} variant="secondary" onClick={() => { setPaused(true); setIndex(value => (value + starterExamples.length - 1) % starterExamples.length); }}>上一个</ActionButton>
       <ActionButton icon={ArrowRight} variant="secondary" onClick={() => { setPaused(true); setIndex(value => (value + 1) % starterExamples.length); }}>下一个</ActionButton>
