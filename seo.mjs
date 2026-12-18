@@ -18,7 +18,7 @@ export function makeSeo(uploadLimitMb) {
     return new URL(path, origin || 'http://127.0.0.1:' + req.socket.localPort).href;
   }
 
-  function render(req, res, { title, description, path, index = false, content = '', status = 200 }) {
+  function render(req, res, { title, description, path, socialPath, index = false, content = '', status = 200 }) {
     const indexed = index && !preview;
     const robots = indexed ? indexPolicy : privatePolicy;
     const canonical = !preview && path && url(req, path);
@@ -35,7 +35,7 @@ export function makeSeo(uploadLimitMb) {
       meta('property', 'og:locale', 'zh_CN'),
       meta('property', 'og:title', title),
       meta('property', 'og:description', description),
-      canonical && meta('property', 'og:url', canonical),
+      (socialPath && meta('property', 'og:url', url(req, socialPath))) || canonical && meta('property', 'og:url', canonical),
       meta('property', 'og:image', image),
       meta('property', 'og:image:width', '1200'),
       meta('property', 'og:image:height', '630'),
@@ -74,12 +74,14 @@ export function makeSeo(uploadLimitMb) {
           '<p><a class="seo-cta" href="/new">发个问题</a></p>' + latest)
       });
     },
-    poll(req, res, row) {
+    poll(req, res, row, shareId) {
       const description = row.closed ? '这道公开问题已结束投票，打开帮我选查看结果和发题人的选择。'
-        : '你会怎么选？打开帮我选，看看这道公开问题的选项并投一票。';
+        : '来帮忙选一个：' + row.question + '。投票后即可查看结果，无需登录。';
+      const path = pollPath(row.id);
+      const socialPath = shareId ? path + '?share=' + encodeURIComponent(shareId) : path;
       render(req, res, {
-        title: row.question + titleSuffix, description: row.question + ' ' + description,
-        path: pollPath(row.id), index: true, content: intro(row.question, description)
+        title: row.question + ' · 帮我选', description,
+        path: row.public_listing ? path : undefined, socialPath, index: Boolean(row.public_listing), content: intro(row.question, description)
       });
     },
     utility(req, res, title, description, path) {

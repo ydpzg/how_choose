@@ -629,8 +629,11 @@ app.get('/p/:id', async (req, res) => {
   if (typeof req.query.share === 'string' && await get(
     'SELECT id FROM shares WHERE id=? AND poll=? AND revoked IS NOT NULL', req.query.share, row.id
   )) return seo.notFound(req, res, '这个分享链接已经失效了。');
-  if (!row.public_listing) return seo.utility(req, res, '收到一个投票邀请', '打开投票链接，选出你支持的选项。');
-  seo.poll(req, res, row);
+  const share = typeof req.query.share === 'string' && await get(
+    'SELECT id FROM shares WHERE id=? AND poll=? AND revoked IS NULL', req.query.share, row.id
+  );
+  if (!row.public_listing && !share) return seo.utility(req, res, '收到一个投票邀请', '打开投票链接，选出你支持的选项。');
+  seo.poll(req, res, row, share?.id);
 });
 app.get('/manage/:id', async (req, res) => {
   if (!await get('SELECT id FROM polls WHERE id=? AND removed IS NULL AND expires>?', req.params.id, Date.now())) {

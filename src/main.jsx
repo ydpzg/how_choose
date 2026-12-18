@@ -19,6 +19,7 @@ import './index.css';
 const params = new URLSearchParams(location.search);
 const [, route = '', routeId = ''] = location.pathname.split('/');
 const fragment = new URLSearchParams(location.hash.slice(1));
+const inWechatBrowser = /MicroMessenger/i.test(navigator.userAgent || '');
 const manager = route === 'manage';
 const pollId = routeId;
 const pollPath = '/api/polls/' + encodeURIComponent(pollId);
@@ -272,8 +273,21 @@ function CreatePage() {
 }
 function ShareLink({ label, path, track }) {
   const [message, setMessage] = useState('');
+  const inputRef = useRef(null);
   const value = new URL(path, location.origin).href;
-  return <div className="stack gap-2"><Label>{label}</Label><div className="flex min-w-0 gap-2"><Input readOnly aria-label={label} value={value} onFocus={event => event.target.select()} /><Button type="button" variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(value); setMessage('链接已复制'); if (track) void track().catch(() => {}); } catch { setMessage('可以选中链接，手动复制。'); } }}><Link2 />复制链接</Button></div><Notice tone="muted">{message}</Notice></div>;
+  async function copy() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const input = inputRef.current;
+      input?.focus(); input?.select(); input?.setSelectionRange(0, value.length);
+      if (!document.execCommand('copy')) { setMessage('链接已选中，长按或使用复制命令复制。'); return; }
+    }
+    setMessage(inWechatBrowser ? '链接已复制，回到微信聊天粘贴发送。' : '链接已复制，可以粘贴到微信聊天。');
+    if (track) void track().catch(() => {});
+  }
+  return <div className="stack gap-2"><Label>{label}</Label><div className="flex min-w-0 gap-2"><Input ref={inputRef} readOnly aria-label={label} value={value} onFocus={event => event.target.select()} /><Button type="button" variant="secondary" onClick={copy}><Link2 />复制链接</Button></div><Notice tone="muted">{message || (inWechatBrowser ? '复制后可粘贴到微信好友或群聊。' : '把链接发给微信好友或群聊，对方打开即可投票。')}</Notice></div>;
 }
 
 function usePoll() {
@@ -347,7 +361,7 @@ function PollPage() {
   const bestCount = hasResults ? Math.max(...data.options.map(option => option.count || 0)) : 0;
   const leadingOptions = hasResults ? data.options.filter(option => option.count === bestCount) : [];
   return <AppFrame narrow>
-    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /></div>
+    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? inWechatBrowser ? '在微信里选一个投票，无需登录。' : '你会选哪个？' : undefined} /></div>
       {hasResults && <div className="current-leader"><div className="current-leader-copy"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div><span className="result-stamp" aria-label="投票结果">结果</span></div>}
       {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
     {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}

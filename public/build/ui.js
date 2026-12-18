@@ -2212,31 +2212,31 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			stack: mt(t)
 		};
 	}
-	var gl = [], _l = 0, vl = null, yl = 0, R = [], bl = 0, z = null, B = 1, xl = "";
+	var gl = [], _l = 0, vl = null, yl = 0, bl = [], R = 0, xl = null, z = 1, B = "";
 	function Sl(e, t) {
 		gl[_l++] = yl, gl[_l++] = vl, vl = e, yl = t;
 	}
 	function Cl(e, t, n) {
-		R[bl++] = B, R[bl++] = xl, R[bl++] = z, z = e;
-		var r = B;
-		e = xl;
+		bl[R++] = z, bl[R++] = B, bl[R++] = xl, xl = e;
+		var r = z;
+		e = B;
 		var i = 32 - on(r) - 1;
 		r &= ~(1 << i), n += 1;
 		var a = 32 - on(t) + i;
 		if (30 < a) {
 			var o = i - i % 5;
-			a = (r & (1 << o) - 1).toString(32), r >>= o, i -= o, B = 1 << 32 - on(t) + i | n << i | r, xl = a + e;
-		} else B = 1 << a | n << i | r, xl = e;
+			a = (r & (1 << o) - 1).toString(32), r >>= o, i -= o, z = 1 << 32 - on(t) + i | n << i | r, B = a + e;
+		} else z = 1 << a | n << i | r, B = e;
 	}
 	function wl(e) {
 		e.return !== null && (Sl(e, 1), Cl(e, 1, 0));
 	}
 	function Tl(e) {
 		for (; e === vl;) vl = gl[--_l], gl[_l] = null, yl = gl[--_l], gl[_l] = null;
-		for (; e === z;) z = R[--bl], R[bl] = null, xl = R[--bl], R[bl] = null, B = R[--bl], R[bl] = null;
+		for (; e === xl;) xl = bl[--R], bl[R] = null, B = bl[--R], bl[R] = null, z = bl[--R], bl[R] = null;
 	}
 	function El(e, t) {
-		R[bl++] = B, R[bl++] = xl, R[bl++] = z, B = t.id, xl = t.overflow, z = e;
+		bl[R++] = z, bl[R++] = B, bl[R++] = xl, z = t.id, B = t.overflow, xl = e;
 	}
 	var eu = null, V = null, H = !1, tu = null, nu = !1, ru = Error(i(519));
 	function iu(e) {
@@ -3736,7 +3736,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		useId: function() {
 			var e = tm(), t = q.identifierPrefix;
 			if (H) {
-				var n = xl, r = B;
+				var n = B, r = z;
 				n = (r & ~(1 << 32 - on(r) - 1)).toString(32) + n, t = "_" + t + "R_" + n, n = hp++, 0 < n && (t += "H" + n.toString(32)), t += "_";
 			} else n = vp++, t = "_" + t + "r_" + n.toString(32) + "_";
 			return e.memoizedState = t;
@@ -4052,9 +4052,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				}, c_(null, e);
 				if (np(t), (e = V) ? (e = T8(e, nu), (e = e !== null && e.data === "&" ? e : null) !== null && (t.memoizedState = {
 					dehydrated: e,
-					treeContext: z === null ? null : {
-						id: B,
-						overflow: xl
+					treeContext: xl === null ? null : {
+						id: z,
+						overflow: B
 					},
 					retryLane: 536870912,
 					hydrationErrors: null
@@ -4143,9 +4143,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			if (H) {
 				if (i ? tp(t) : ip(), (e = V) ? (e = T8(e, nu), (e = e !== null && e.data !== "&" ? e : null) !== null && (t.memoizedState = {
 					dehydrated: e,
-					treeContext: z === null ? null : {
-						id: B,
-						overflow: xl
+					treeContext: xl === null ? null : {
+						id: z,
+						overflow: B
 					},
 					retryLane: 536870912,
 					hydrationErrors: null
@@ -12189,7 +12189,7 @@ var ol = T.forwardRef(({ className: e, ...t }, n) => /* @__PURE__ */ I.jsx("text
 }));
 ol.displayName = "Textarea";
 // src/main.jsx
-var sl = new URLSearchParams(location.search), [, cl = "", ll = ""] = location.pathname.split("/"), ul = new URLSearchParams(location.hash.slice(1)), dl = cl === "manage", fl = ll, pl = "/api/polls/" + encodeURIComponent(fl), ml = sl.get("share"), hl = ul.get("key"), gl = Number(document.querySelector("meta[name=upload-limit-mb]")?.content || 5), _l = [
+var sl = new URLSearchParams(location.search), [, cl = "", ll = ""] = location.pathname.split("/"), ul = new URLSearchParams(location.hash.slice(1)), dl = /MicroMessenger/i.test(navigator.userAgent || ""), fl = cl === "manage", pl = ll, ml = "/api/polls/" + encodeURIComponent(pl), hl = sl.get("share"), gl = ul.get("key"), _l = Number(document.querySelector("meta[name=upload-limit-mb]")?.content || 5), vl = [
 	"周末去哪儿吃饭？",
 	"聚餐选火锅还是烤肉？",
 	"哪张照片更适合当头像？",
@@ -12200,7 +12200,7 @@ var sl = new URLSearchParams(location.search), [, cl = "", ll = ""] = location.p
 	"旅行第一站去哪座城市？",
 	"新养的小猫叫什么名字？",
 	"这两款包买哪个颜色？"
-], vl = [
+], yl = [
 	{
 		id: "dinner",
 		question: "周末聚餐吃什么？",
@@ -12225,7 +12225,7 @@ var sl = new URLSearchParams(location.search), [, cl = "", ll = ""] = location.p
 		options: ["咖啡豆礼盒", "手作陶瓷杯"]
 	}
 ];
-function yl() {
+function bl() {
 	try {
 		let e = JSON.parse(sessionStorage.getItem("how-choose-pending-publish-v1")), t = e?.body;
 		return !/^[\w-]{16,100}$/.test(e?.uid || "") || typeof t?.question != "string" || typeof t.authorName != "string" || typeof t.publicListing != "boolean" || !Array.isArray(t.options) || t.options.length < 2 || t.options.length > 4 || !t.options.every((e) => typeof e?.label == "string" && (e.uploadId === void 0 || /^[\w-]{32}$/.test(e.uploadId))) ? null : e;
@@ -12238,7 +12238,7 @@ async function R(e, { method: t = "GET", body: n, headers: r = {} } = {}) {
 		method: t,
 		signal: AbortSignal.timeout(25e3),
 		headers: {
-			...dl && hl ? { Authorization: "Bearer " + hl } : {},
+			...fl && gl ? { Authorization: "Bearer " + gl } : {},
 			...n === void 0 ? {} : { "Content-Type": i ? "application/octet-stream" : "application/json" },
 			...r
 		},
@@ -12249,7 +12249,7 @@ async function R(e, { method: t = "GET", body: n, headers: r = {} } = {}) {
 	if (!a.ok) throw Object.assign(Error(o.error || "请求暂时失败"), { status: a.status });
 	return o;
 }
-function bl({ title: e, subtitle: t, className: n }) {
+function xl({ title: e, subtitle: t, className: n }) {
 	return /* @__PURE__ */ I.jsxs("header", {
 		className: F("stack gap-2", n),
 		children: [/* @__PURE__ */ I.jsx("h1", {
@@ -12285,7 +12285,7 @@ function B({ children: e, tone: t = "error", role: n = "status" }) {
 		children: e
 	}) : null;
 }
-function xl({ icon: e, children: t, variant: n = "secondary", ...r }) {
+function Sl({ icon: e, children: t, variant: n = "secondary", ...r }) {
 	return /* @__PURE__ */ I.jsxs(L, {
 		type: "button",
 		variant: n,
@@ -12293,7 +12293,7 @@ function xl({ icon: e, children: t, variant: n = "secondary", ...r }) {
 		children: [e && /* @__PURE__ */ I.jsx(e, { "aria-hidden": "true" }), t]
 	});
 }
-function Sl() {
+function Cl() {
 	T.useEffect(() => {
 		let e = document.querySelector("#account-entry"), t = () => R("/api/account?view=status").then((t) => {
 			e && (e.textContent = t.signedIn ? t.email || "我的信息" : "登录");
@@ -12303,14 +12303,14 @@ function Sl() {
 		return t(), window.addEventListener("account-updated", t), () => window.removeEventListener("account-updated", t);
 	}, []);
 }
-function Cl({ children: e, narrow: t = !1 }) {
+function wl({ children: e, narrow: t = !1 }) {
 	return /* @__PURE__ */ I.jsx("main", {
 		className: F("page-shell main-content", t && "narrow"),
 		"aria-busy": "false",
 		children: e
 	});
 }
-function wl({ index: e }) {
+function Tl({ index: e }) {
 	let t = ["rank-number", e === 0 ? "top-1" : e === 1 ? "top-2" : e === 2 ? "top-3" : ""];
 	return e === 0 ? /* @__PURE__ */ I.jsx("span", {
 		className: F(t),
@@ -12342,7 +12342,7 @@ function wl({ index: e }) {
 		children: String(e + 1).padStart(2, "0")
 	});
 }
-var Tl = [
+var El = [
 	[
 		"popular",
 		"访问最多次",
@@ -12359,12 +12359,12 @@ var Tl = [
 		ge
 	]
 ];
-function El({ selected: e, onChange: t }) {
+function eu({ selected: e, onChange: t }) {
 	return /* @__PURE__ */ I.jsx("div", {
 		className: "row-actions",
 		role: "group",
 		"aria-label": "切换榜单",
-		children: Tl.map(([n, r, i]) => /* @__PURE__ */ I.jsxs(L, {
+		children: El.map(([n, r, i]) => /* @__PURE__ */ I.jsxs(L, {
 			type: "button",
 			size: "sm",
 			variant: e === n ? "default" : "secondary",
@@ -12374,7 +12374,7 @@ function El({ selected: e, onChange: t }) {
 		}, n))
 	});
 }
-function eu({ entries: e, empty: t = "这里还没有公开的问题。" }) {
+function V({ entries: e, empty: t = "这里还没有公开的问题。" }) {
 	return e?.length ? /* @__PURE__ */ I.jsx("ol", {
 		className: "m-0 list-none p-0",
 		"aria-live": "polite",
@@ -12382,7 +12382,7 @@ function eu({ entries: e, empty: t = "这里还没有公开的问题。" }) {
 			href: e.path,
 			className: "ranking-row",
 			children: [
-				/* @__PURE__ */ I.jsx(wl, { index: t }),
+				/* @__PURE__ */ I.jsx(Tl, { index: t }),
 				/* @__PURE__ */ I.jsx("span", {
 					className: "ranking-title",
 					children: e.question
@@ -12408,17 +12408,17 @@ function eu({ entries: e, empty: t = "这里还没有公开的问题。" }) {
 		})]
 	});
 }
-function V() {
+function H() {
 	let [e, t] = T.useState(0), [n, r] = T.useState(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 	T.useEffect(() => {
 		if (n) return;
-		let e = setInterval(() => t((e) => (e + 1) % vl.length), 5e3);
+		let e = setInterval(() => t((e) => (e + 1) % yl.length), 5e3);
 		return () => clearInterval(e);
 	}, [n]), T.useEffect(() => {
 		let e = window.matchMedia("(prefers-reduced-motion: reduce)"), t = (e) => e.matches && r(!0);
 		return e.addEventListener("change", t), () => e.removeEventListener("change", t);
 	}, []);
-	let i = vl[e];
+	let i = yl[e];
 	return /* @__PURE__ */ I.jsxs(z, {
 		title: "不知道怎么问？试试这些",
 		className: "starter-panel",
@@ -12445,23 +12445,23 @@ function V() {
 			/* @__PURE__ */ I.jsxs("div", {
 				className: "row-actions",
 				children: [
-					/* @__PURE__ */ I.jsx(xl, {
+					/* @__PURE__ */ I.jsx(Sl, {
 						icon: se,
 						variant: "secondary",
 						onClick: () => {
-							r(!0), t((e) => (e + vl.length - 1) % vl.length);
+							r(!0), t((e) => (e + yl.length - 1) % yl.length);
 						},
 						children: "上一个"
 					}),
-					/* @__PURE__ */ I.jsx(xl, {
+					/* @__PURE__ */ I.jsx(Sl, {
 						icon: D,
 						variant: "secondary",
 						onClick: () => {
-							r(!0), t((e) => (e + 1) % vl.length);
+							r(!0), t((e) => (e + 1) % yl.length);
 						},
 						children: "下一个"
 					}),
-					/* @__PURE__ */ I.jsx(xl, {
+					/* @__PURE__ */ I.jsx(Sl, {
 						icon: n ? nt : et,
 						variant: "secondary",
 						onClick: () => r((e) => !e),
@@ -12472,19 +12472,19 @@ function V() {
 		]
 	});
 }
-function H() {
+function tu() {
 	let [e, t] = T.useState(null), [n, r] = T.useState("popular"), [i, a] = T.useState(""), o = T.useCallback(() => R("/api/home/rankings").then((e) => {
 		t(e), a("");
 	}).catch(() => a("榜单暂时没打开，请稍后再试。")), []);
 	return T.useEffect(() => {
 		o();
-	}, [o]), /* @__PURE__ */ I.jsxs(Cl, { children: [/* @__PURE__ */ I.jsx("section", {
+	}, [o]), /* @__PURE__ */ I.jsxs(wl, { children: [/* @__PURE__ */ I.jsx("section", {
 		className: "hero",
 		children: /* @__PURE__ */ I.jsxs("div", {
 			className: "hero-grid",
 			children: [/* @__PURE__ */ I.jsxs("div", {
 				className: "stack",
-				children: [/* @__PURE__ */ I.jsx(bl, {
+				children: [/* @__PURE__ */ I.jsx(xl, {
 					title: "拿不准？让陌生人替你选，从此不再纠结。",
 					subtitle: "发个问题，听听陌生人的选择和理由。"
 				}), /* @__PURE__ */ I.jsx(L, {
@@ -12514,26 +12514,26 @@ function H() {
 		children: [/* @__PURE__ */ I.jsxs(z, {
 			title: "大家在选什么",
 			className: "home-ranking",
-			children: [/* @__PURE__ */ I.jsx(El, {
+			children: [/* @__PURE__ */ I.jsx(eu, {
 				selected: n,
 				onChange: r
 			}), i ? /* @__PURE__ */ I.jsxs("div", {
 				className: "stack",
-				children: [/* @__PURE__ */ I.jsx(B, { children: i }), /* @__PURE__ */ I.jsx(xl, {
+				children: [/* @__PURE__ */ I.jsx(B, { children: i }), /* @__PURE__ */ I.jsx(Sl, {
 					variant: "secondary",
 					onClick: o,
 					children: "再试一次"
 				})]
-			}) : e ? /* @__PURE__ */ I.jsx(eu, { entries: e[n] || [] }) : /* @__PURE__ */ I.jsx("p", {
+			}) : e ? /* @__PURE__ */ I.jsx(V, { entries: e[n] || [] }) : /* @__PURE__ */ I.jsx("p", {
 				className: "hint",
 				role: "status",
 				children: "正在找大家公开的问题…"
 			})]
-		}), /* @__PURE__ */ I.jsx(V, {})]
+		}), /* @__PURE__ */ I.jsx(H, {})]
 	})] });
 }
-function tu() {
-	let e = vl.find((e) => e.id === sl.get("example")), [t] = T.useState(() => _l[Math.floor(Math.random() * _l.length)]), [n, r] = T.useState(""), [i, a] = T.useState(() => {
+function nu() {
+	let e = yl.find((e) => e.id === sl.get("example")), [t] = T.useState(() => vl[Math.floor(Math.random() * vl.length)]), [n, r] = T.useState(""), [i, a] = T.useState(() => {
 		try {
 			return localStorage.getItem("how-choose-author-name") || "";
 		} catch {
@@ -12544,7 +12544,7 @@ function tu() {
 		file: null,
 		uploadId: void 0,
 		preview: void 0
-	}))), [u, d] = T.useState(!0), [f, p] = T.useState(""), [m, h] = T.useState({}), [g, _] = T.useState(!1), [v, y] = T.useState(yl), [b, ee] = T.useState(null), x = T.useRef(null);
+	}))), [u, d] = T.useState(!0), [f, p] = T.useState(""), [m, h] = T.useState({}), [g, _] = T.useState(!1), [v, y] = T.useState(bl), [b, ee] = T.useState(null), x = T.useRef(null);
 	T.useEffect(() => {
 		e && r(e.question), v && (r(v.body.question || ""), a(v.body.authorName || ""), d(!!v.body.publicListing), l((v.body.options || []).map((e) => ({
 			label: e.label,
@@ -12565,13 +12565,13 @@ function tu() {
 		let e = {};
 		return n.trim() ? [...n.trim()].length > 80 && (e.question = "问题最多 80 字，试着写短一点。") : e.question = "先写一句你想问的问题。", [...i.trim()].length > 30 && (e.authorName = "昵称最多 30 字，可以写短一点或留空。"), c.forEach((t, n) => {
 			let r = "选项 " + "ABCD"[n];
-			o === "image" && !t.file && !t.uploadId ? e["option-" + n] = "给" + r + "选一张图片。" : o === "image" && t.file?.size > gl * 1024 * 1024 ? e["option-" + n] = r + " 的图片超过 " + gl + " MB，换张小一点的试试。" : o === "text" && !t.label.trim() ? e["option-" + n] = "给" + r + "填点内容。" : [...t.label.trim()].length > 30 && (e["option-" + n] = r + "最多 30 字。");
+			o === "image" && !t.file && !t.uploadId ? e["option-" + n] = "给" + r + "选一张图片。" : o === "image" && t.file?.size > _l * 1024 * 1024 ? e["option-" + n] = r + " 的图片超过 " + _l + " MB，换张小一点的试试。" : o === "text" && !t.label.trim() ? e["option-" + n] = "给" + r + "填点内容。" : [...t.label.trim()].length > 30 && (e["option-" + n] = r + "最多 30 字。");
 		}), h(e), e;
 	}
-	return b ? /* @__PURE__ */ I.jsxs(Cl, {
+	return b ? /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
 		children: [
-			/* @__PURE__ */ I.jsx(bl, {
+			/* @__PURE__ */ I.jsx(xl, {
 				title: "发好了",
 				subtitle: "分享投票链接，让更多人参与。" + (b.publicListing ? "这道题也会展示在首页，让更多人看见并投票。" : "") + (b.accountOwned ? "已保存到你的账号。" : "") + "管理链接留给自己，用来查看结果、公布选择或删除题目。"
 			}),
@@ -12582,11 +12582,11 @@ function tu() {
 					children: b.options.map((e, t) => /* @__PURE__ */ I.jsx("li", { children: e.label || "ABCD"[t] }, t))
 				})
 			}),
-			/* @__PURE__ */ I.jsx(nu, {
+			/* @__PURE__ */ I.jsx(ru, {
 				label: "投票链接",
 				path: "/p/" + b.id
 			}),
-			/* @__PURE__ */ I.jsx(nu, {
+			/* @__PURE__ */ I.jsx(ru, {
 				label: "管理链接",
 				path: b.management
 			}),
@@ -12598,10 +12598,10 @@ function tu() {
 				})
 			})
 		]
-	}) : /* @__PURE__ */ I.jsxs(Cl, {
+	}) : /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
 		children: [
-			/* @__PURE__ */ I.jsx(bl, {
+			/* @__PURE__ */ I.jsx(xl, {
 				title: "发个问题",
 				subtitle: "写下你纠结的事，邀请大家帮你选。发布后可以分享链接，也可以展示在首页，听听更多人的想法。"
 			}),
@@ -12763,7 +12763,7 @@ function tu() {
 										}),
 										/* @__PURE__ */ I.jsx("p", {
 											className: "hint",
-											children: o === "image" ? `选 2–4 张图片，每张不超过 ${gl} MB，支持 JPEG、PNG 和 WebP。请只用你有权分享的照片，别放私人信息。投票链接可以转发。` : "写 2–4 个选项，每个最多 30 字。投票链接可以转发。"
+											children: o === "image" ? `选 2–4 张图片，每张不超过 ${_l} MB，支持 JPEG、PNG 和 WebP。请只用你有权分享的照片，别放私人信息。投票链接可以转发。` : "写 2–4 个选项，每个最多 30 字。投票链接可以转发。"
 										}),
 										/* @__PURE__ */ I.jsx("div", {
 											className: F(o === "image" ? "option-grid" : "stack"),
@@ -12914,8 +12914,8 @@ function tu() {
 		]
 	});
 }
-function nu({ label: e, path: t, track: n }) {
-	let [r, i] = T.useState(""), a = new URL(t, location.origin).href;
+function ru({ label: e, path: t, track: n }) {
+	let [r, i] = T.useState(""), a = T.useRef(null), o = new URL(t, location.origin).href;
 	return /* @__PURE__ */ I.jsxs("div", {
 		className: "stack gap-2",
 		children: [
@@ -12923,36 +12923,43 @@ function nu({ label: e, path: t, track: n }) {
 			/* @__PURE__ */ I.jsxs("div", {
 				className: "flex min-w-0 gap-2",
 				children: [/* @__PURE__ */ I.jsx(tl, {
+					ref: a,
 					readOnly: !0,
 					"aria-label": e,
-					value: a,
+					value: o,
 					onFocus: (e) => e.target.select()
 				}), /* @__PURE__ */ I.jsxs(L, {
 					type: "button",
 					variant: "secondary",
-					onClick: async () => {
+					onClick: async function() {
 						try {
-							await navigator.clipboard.writeText(a), i("链接已复制"), n && n().catch(() => {});
+							if (!navigator.clipboard?.writeText) throw Error("Clipboard API unavailable");
+							await navigator.clipboard.writeText(o);
 						} catch {
-							i("可以选中链接，手动复制。");
+							let e = a.current;
+							if (e?.focus(), e?.select(), e?.setSelectionRange(0, o.length), !document.execCommand("copy")) {
+								i("链接已选中，长按或使用复制命令复制。");
+								return;
+							}
 						}
+						i(dl ? "链接已复制，回到微信聊天粘贴发送。" : "链接已复制，可以粘贴到微信聊天。"), n && n().catch(() => {});
 					},
 					children: [/* @__PURE__ */ I.jsx(O, {}), "复制链接"]
 				})]
 			}),
 			/* @__PURE__ */ I.jsx(B, {
 				tone: "muted",
-				children: r
+				children: r || (dl ? "复制后可粘贴到微信好友或群聊。" : "把链接发给微信好友或群聊，对方打开即可投票。")
 			})
 		]
 	});
 }
-function ru() {
+function iu() {
 	let [e, t] = T.useState(null), [n, r] = T.useState(""), i = T.useMemo(() => {
 		let e = new URLSearchParams();
-		return ml && e.set("share", ml), dl && e.set("manage", "1"), e.size ? "?" + e : "";
+		return hl && e.set("share", hl), fl && e.set("manage", "1"), e.size ? "?" + e : "";
 	}, []), a = T.useCallback(async () => {
-		let e = await R(pl + i);
+		let e = await R(ml + i);
 		return t(e), r(""), e;
 	}, [i]);
 	return T.useEffect(() => {
@@ -12965,7 +12972,7 @@ function ru() {
 		refresh: a
 	};
 }
-function iu(e) {
+function au(e) {
 	let t = Math.max(0, ...e.options.map((e) => e.count || 0)), n = e.options.filter((e) => e.count === t && t > 0), r = e.options.find((t) => t.id === e.final), i = r ? [r] : n;
 	return {
 		title: r ? "你最后选了" : n.length > 1 ? "票数并列第一" : "票数最高",
@@ -12973,7 +12980,7 @@ function iu(e) {
 		tally: r ? r.count + " 票" : n.length ? `${n.length > 1 ? "各 " : ""}${t} 票 · ${n[0].percent}%` : ""
 	};
 }
-function au({ formRef: e }) {
+function ou({ formRef: e }) {
 	let t = e.current?.querySelector("input[name=choice]:checked")?.closest(".option-card"), n = document.querySelector(".poll-heading h1");
 	if (!t || !n || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return Promise.resolve();
 	let r = t.getBoundingClientRect(), i = n.getBoundingClientRect(), a = r.left + r.width / 2 - 9, o = r.top + r.height / 2 - 9, s = i.left + i.width / 2 - 9, c = i.top + i.height / 2 - 9, l = document.createElement("span");
@@ -12996,16 +13003,16 @@ function au({ formRef: e }) {
 		easing: "cubic-bezier(.22,.75,.3,1)"
 	}).finished.catch(() => {}).finally(() => l.remove());
 }
-function ou() {
-	let { data: e, error: t, setError: n, refresh: r } = ru(), [i, a] = T.useState(""), [o, s] = T.useState(""), [c, l] = T.useState(!1), [u, d] = T.useState(""), [f, p] = T.useState("popular"), m = T.useRef(null), h = T.useRef(null), g = T.useCallback(async () => {
-		let e = await R("/api/home/rankings"), t = "/p/" + encodeURIComponent(fl);
+function su() {
+	let { data: e, error: t, setError: n, refresh: r } = iu(), [i, a] = T.useState(""), [o, s] = T.useState(""), [c, l] = T.useState(!1), [u, d] = T.useState(""), [f, p] = T.useState("popular"), m = T.useRef(null), h = T.useRef(null), g = T.useCallback(async () => {
+		let e = await R("/api/home/rankings"), t = "/p/" + encodeURIComponent(pl);
 		return e[f]?.filter((e) => e.path !== t).slice(0, 3) || [];
 	}, [f]);
 	if (t) {
 		let e = t.status === 404 ? "这道题暂时打不开。" : t.status && t.status < 500 || t.name === "Error" ? t.message : "刚才没能打开页面，请再试一次。";
-		return /* @__PURE__ */ I.jsxs(Cl, {
+		return /* @__PURE__ */ I.jsxs(wl, {
 			narrow: !0,
-			children: [/* @__PURE__ */ I.jsx(bl, { title: e }), /* @__PURE__ */ I.jsx(L, {
+			children: [/* @__PURE__ */ I.jsx(xl, { title: e }), /* @__PURE__ */ I.jsx(L, {
 				asChild: !0,
 				className: "self-start",
 				children: /* @__PURE__ */ I.jsx("a", {
@@ -13015,15 +13022,15 @@ function ou() {
 			})]
 		});
 	}
-	if (!e) return /* @__PURE__ */ I.jsx(Cl, {
+	if (!e) return /* @__PURE__ */ I.jsx(wl, {
 		narrow: !0,
 		children: /* @__PURE__ */ I.jsx("p", {
 			role: "status",
 			children: "正在打开这道题…"
 		})
 	});
-	let _ = e.total === void 0, v = dl && !e.closed, y = e.options.some((e) => e.hasImage), b = iu(e), ee = e.total !== void 0 && e.total > 0, x = ee ? Math.max(...e.options.map((e) => e.count || 0)) : 0, te = ee ? e.options.filter((e) => e.count === x) : [];
-	return /* @__PURE__ */ I.jsxs(Cl, {
+	let _ = e.total === void 0, v = fl && !e.closed, y = e.options.some((e) => e.hasImage), b = au(e), ee = e.total !== void 0 && e.total > 0, x = ee ? Math.max(...e.options.map((e) => e.count || 0)) : 0, te = ee ? e.options.filter((e) => e.count === x) : [];
+	return /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
 		children: [
 			/* @__PURE__ */ I.jsxs("div", {
@@ -13036,9 +13043,9 @@ function ou() {
 					}),
 					/* @__PURE__ */ I.jsx("div", {
 						className: "poll-title-row",
-						children: /* @__PURE__ */ I.jsx(bl, {
+						children: /* @__PURE__ */ I.jsx(xl, {
 							title: e.question,
-							subtitle: e.closed ? "结束于 " + new Date(e.closed).toLocaleString("zh-CN") : _ ? "你会选哪个？" : void 0
+							subtitle: e.closed ? "结束于 " + new Date(e.closed).toLocaleString("zh-CN") : _ ? dl ? "在微信里选一个投票，无需登录。" : "你会选哪个？" : void 0
 						})
 					}),
 					ee && /* @__PURE__ */ I.jsxs("div", {
@@ -13077,7 +13084,7 @@ function ou() {
 					})
 				]
 			}),
-			dl && /* @__PURE__ */ I.jsx(co, {
+			fl && /* @__PURE__ */ I.jsx(co, {
 				className: "panel lead-option",
 				children: /* @__PURE__ */ I.jsxs(po, {
 					className: "stack items-start py-8",
@@ -13100,12 +13107,12 @@ function ou() {
 					if (e.preventDefault(), d(""), n(""), i && !c && (!v || confirm("公布后，这道题就不能再投票了。打开投票链接的人都能看到你的选择。"))) {
 						l(!0);
 						try {
-							_ && await au({ formRef: m }), await R(pl + (v ? "/close" : "/votes"), {
+							_ && await ou({ formRef: m }), await R(ml + (v ? "/close" : "/votes"), {
 								method: "POST",
 								body: {
 									choice: i,
 									..._ ? {
-										share: ml,
+										share: hl,
 										reason: o
 									} : {}
 								}
@@ -13125,13 +13132,13 @@ function ou() {
 						/* @__PURE__ */ I.jsx("div", {
 							className: F(y ? "option-grid" : "stack gap-2"),
 							children: e.options.map((t) => {
-								let n = e.total === void 0 || dl && !e.closed, r = t.id === e.final, o = ee && t.count === x;
+								let n = e.total === void 0 || fl && !e.closed, r = t.id === e.final, o = ee && t.count === x;
 								return /* @__PURE__ */ I.jsxs("label", {
 									className: F("option-card block overflow-hidden rounded-2xl border border-border bg-card", n && "cursor-pointer", o && "is-leading"),
 									children: [
 										t.hasImage && /* @__PURE__ */ I.jsx("img", {
 											className: "option-image",
-											src: pl + "/images/" + t.id,
+											src: ml + "/images/" + t.id,
 											alt: "选项 " + t.label
 										}),
 										/* @__PURE__ */ I.jsx("span", {
@@ -13155,7 +13162,7 @@ function ou() {
 													}),
 													r && /* @__PURE__ */ I.jsx(so, {
 														variant: "secondary",
-														children: dl ? "你最后选了" : "发题人选了这个"
+														children: fl ? "你最后选了" : "发题人选了这个"
 													})
 												]
 											})
@@ -13214,18 +13221,18 @@ function ou() {
 					]
 				}) })
 			}),
-			e.reasons?.length > 0 && /* @__PURE__ */ I.jsx(su, {
+			e.reasons?.length > 0 && /* @__PURE__ */ I.jsx(cu, {
 				data: e,
 				refresh: r,
 				setNotice: d
 			}),
-			dl && /* @__PURE__ */ I.jsx(du, {
+			fl && /* @__PURE__ */ I.jsx(fu, {
 				data: e,
 				refresh: r,
 				setNotice: d,
 				dialogRef: h
 			}),
-			!dl && e.total !== void 0 && /* @__PURE__ */ I.jsx(z, {
+			!fl && e.total !== void 0 && /* @__PURE__ */ I.jsx(z, {
 				title: "再看看其他人正在纠结什么",
 				description: "大家也在帮其他人做选择。",
 				action: /* @__PURE__ */ I.jsx(L, {
@@ -13239,22 +13246,22 @@ function ou() {
 						children: /* @__PURE__ */ I.jsx(ue, {})
 					})
 				}),
-				children: /* @__PURE__ */ I.jsx(cu, {
+				children: /* @__PURE__ */ I.jsx(lu, {
 					selected: f,
 					onChange: p,
 					loader: g
 				})
 			}),
-			!dl && /* @__PURE__ */ I.jsxs("div", {
+			!fl && /* @__PURE__ */ I.jsxs("div", {
 				className: "poll-footer-actions panel",
 				children: [/* @__PURE__ */ I.jsx(L, {
 					asChild: !0,
 					variant: "secondary",
 					children: /* @__PURE__ */ I.jsxs("a", {
-						href: "/new?from=" + encodeURIComponent(fl),
+						href: "/new?from=" + encodeURIComponent(pl),
 						children: [/* @__PURE__ */ I.jsx(it, {}), "我也想发个问题"]
 					})
-				}), /* @__PURE__ */ I.jsx(lu, {
+				}), /* @__PURE__ */ I.jsx(uu, {
 					data: e,
 					refresh: r,
 					setNotice: d
@@ -13263,12 +13270,12 @@ function ou() {
 		]
 	});
 }
-function su({ data: e, refresh: t, setNotice: n }) {
+function cu({ data: e, refresh: t, setNotice: n }) {
 	let [r, i] = T.useState("");
 	async function a(e, r) {
 		i(e.id), n("");
 		try {
-			await R(pl + "/votes/" + e.id + "/reaction", {
+			await R(ml + "/votes/" + e.id + "/reaction", {
 				method: "POST",
 				body: { value: e.myReaction === r ? 0 : r }
 			}), await t();
@@ -13282,7 +13289,7 @@ function su({ data: e, refresh: t, setNotice: n }) {
 		if (confirm("删除这条理由吗？")) {
 			i(e.id), n("");
 			try {
-				await R(pl + "/votes/" + e.id + "/reason", { method: "DELETE" }), n("这条理由已删除。"), await t();
+				await R(ml + "/votes/" + e.id + "/reason", { method: "DELETE" }), n("这条理由已删除。"), await t();
 			} catch (e) {
 				n(e.message);
 			} finally {
@@ -13379,7 +13386,7 @@ function su({ data: e, refresh: t, setNotice: n }) {
 		})
 	});
 }
-function cu({ selected: e, onChange: t, loader: n }) {
+function lu({ selected: e, onChange: t, loader: n }) {
 	let [r, i] = T.useState(null), [a, o] = T.useState("");
 	return T.useEffect(() => {
 		let e = !0;
@@ -13392,10 +13399,10 @@ function cu({ selected: e, onChange: t, loader: n }) {
 		};
 	}, [n, e]), /* @__PURE__ */ I.jsxs("div", {
 		className: "stack",
-		children: [/* @__PURE__ */ I.jsx(El, {
+		children: [/* @__PURE__ */ I.jsx(eu, {
 			selected: e,
 			onChange: t
-		}), a ? /* @__PURE__ */ I.jsx(B, { children: a }) : r ? /* @__PURE__ */ I.jsx(eu, {
+		}), a ? /* @__PURE__ */ I.jsx(B, { children: a }) : r ? /* @__PURE__ */ I.jsx(V, {
 			entries: r,
 			empty: "这个榜单暂时没有其他题目，换个榜单看看。"
 		}) : /* @__PURE__ */ I.jsx("p", {
@@ -13404,12 +13411,12 @@ function cu({ selected: e, onChange: t, loader: n }) {
 		})]
 	});
 }
-function lu({ data: e, refresh: t, setNotice: n }) {
+function uu({ data: e, refresh: t, setNotice: n }) {
 	let [r, i] = T.useState(!1);
 	async function a(r) {
 		i(!0), n("");
 		try {
-			await R(pl + "/reaction", {
+			await R(ml + "/reaction", {
 				method: "POST",
 				body: { value: e.questionReaction === r ? 0 : r }
 			}), await t();
@@ -13449,11 +13456,11 @@ function lu({ data: e, refresh: t, setNotice: n }) {
 					/* @__PURE__ */ I.jsx("span", { children: e.questionDislikes })
 				]
 			}),
-			/* @__PURE__ */ I.jsx(uu, {})
+			/* @__PURE__ */ I.jsx(du, {})
 		]
 	});
 }
-function uu() {
+function du() {
 	let e = T.useRef(null), [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1);
 	return /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsxs(L, {
 		type: "button",
@@ -13469,7 +13476,7 @@ function uu() {
 			onSubmit: async function(e) {
 				e.preventDefault(), i("");
 				try {
-					let e = await R(pl + "/reports", {
+					let e = await R(ml + "/reports", {
 						method: "POST",
 						body: { reason: t }
 					});
@@ -13519,9 +13526,9 @@ function uu() {
 		})
 	})] });
 }
-function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
+function fu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 	let [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(null), [u, d] = T.useState(!1);
-	iu(e);
+	au(e);
 	async function f(e) {
 		s(!0), a("");
 		try {
@@ -13547,17 +13554,17 @@ function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 			e.claimable && /* @__PURE__ */ I.jsxs(z, {
 				title: "跨设备管理",
 				description: "把这道题加进账号，换个设备也能管理。原管理链接仍然有效。",
-				children: [e.canClaim ? /* @__PURE__ */ I.jsx(xl, {
+				children: [e.canClaim ? /* @__PURE__ */ I.jsx(Sl, {
 					icon: ot,
 					disabled: o,
 					onClick: () => f(async () => {
-						await R(pl + "/claim", { method: "POST" }), await t();
+						await R(ml + "/claim", { method: "POST" }), await t();
 					}),
 					children: "加进我的题目"
-				}) : /* @__PURE__ */ I.jsx(I.Fragment, { children: /* @__PURE__ */ I.jsx(xl, {
+				}) : /* @__PURE__ */ I.jsx(I.Fragment, { children: /* @__PURE__ */ I.jsx(Sl, {
 					icon: vt,
 					onClick: () => {
-						l(/* @__PURE__ */ I.jsx(mu, { onSignedIn: async () => {
+						l(/* @__PURE__ */ I.jsx(hu, { onSignedIn: async () => {
 							r.current?.close(), await t();
 						} })), r.current?.showModal();
 					},
@@ -13582,25 +13589,25 @@ function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 						className: "hint",
 						children: "撤下后，首页就看不到这道题了。已经发出去的投票链接还能打开。"
 					}),
-					/* @__PURE__ */ I.jsx(xl, {
+					/* @__PURE__ */ I.jsx(Sl, {
 						variant: "secondary",
 						disabled: o,
 						onClick: () => f(async () => {
-							await R(pl + "/public-listing", { method: "DELETE" }), await t();
+							await R(ml + "/public-listing", { method: "DELETE" }), await t();
 						}),
 						children: "从首页撤下"
 					}),
 					/* @__PURE__ */ I.jsx(B, { children: i })
 				]
 			}),
-			e.aiEnabled && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(pu, {
+			e.aiEnabled && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(mu, {
 				data: e,
 				kind: "judgment"
-			}), /* @__PURE__ */ I.jsx(pu, {
+			}), /* @__PURE__ */ I.jsx(mu, {
 				data: e,
 				kind: "feedback"
 			})] }),
-			/* @__PURE__ */ I.jsx(fu, {
+			/* @__PURE__ */ I.jsx(pu, {
 				data: e,
 				setNotice: n,
 				refresh: t
@@ -13618,7 +13625,7 @@ function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 						disabled: o,
 						onClick: () => {
 							confirm("要删除这道题吗？删除后，投票链接和图片会立即失效。") && f(async () => {
-								await R(pl, { method: "DELETE" }), d(!0);
+								await R(ml, { method: "DELETE" }), d(!0);
 							});
 						},
 						children: [/* @__PURE__ */ I.jsx(mt, {}), "删除这道题"]
@@ -13640,7 +13647,7 @@ function du({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 		]
 	});
 }
-function fu({ data: e, refresh: t }) {
+function pu({ data: e, refresh: t }) {
 	let [n, r] = T.useState(""), i = {
 		wechat: "微信",
 		generic: "普通分享",
@@ -13659,7 +13666,7 @@ function fu({ data: e, refresh: t }) {
 						let n = e.currentTarget;
 						n.disabled = !0;
 						try {
-							await R(pl + "/share-links", {
+							await R(ml + "/share-links", {
 								method: "POST",
 								body: { channel: "wechat" }
 							}), await t();
@@ -13671,16 +13678,16 @@ function fu({ data: e, refresh: t }) {
 					},
 					children: [/* @__PURE__ */ I.jsx(ct, {}), "生成微信分享链接"]
 				}),
-				/* @__PURE__ */ I.jsx(nu, {
+				/* @__PURE__ */ I.jsx(ru, {
 					label: "投票链接",
-					path: "/p/" + fl
+					path: "/p/" + pl
 				}),
 				e.shares.filter((e) => !e.revoked).map((e) => /* @__PURE__ */ I.jsxs("div", {
 					className: "stack border-t border-border pt-4",
-					children: [/* @__PURE__ */ I.jsx(nu, {
+					children: [/* @__PURE__ */ I.jsx(ru, {
 						label: i[e.channel] + "分享链接",
 						path: "/s/" + e.id,
-						track: () => R(pl + "/share-links/" + e.id + "/copy", { method: "POST" })
+						track: () => R(ml + "/share-links/" + e.id + "/copy", { method: "POST" })
 					}), /* @__PURE__ */ I.jsxs(L, {
 						type: "button",
 						variant: "secondary",
@@ -13690,7 +13697,7 @@ function fu({ data: e, refresh: t }) {
 							if (confirm("停用后，收到这个链接的人就打不开了。")) {
 								i.disabled = !0;
 								try {
-									await R(pl + "/share-links/" + e.id, { method: "DELETE" }), await t();
+									await R(ml + "/share-links/" + e.id, { method: "DELETE" }), await t();
 								} catch (e) {
 									r(e.message);
 								} finally {
@@ -13726,7 +13733,7 @@ function fu({ data: e, refresh: t }) {
 		})
 	});
 }
-function pu({ data: e, kind: t }) {
+function mu({ data: e, kind: t }) {
 	let n = t === "judgment", r = n && e.options.some((e) => e.hasImage), [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(!1), [u, d] = T.useState(e.ai?.find((e) => e.kind === t)), [f, p] = T.useState(""), [m, h] = T.useState(!1), g = (t) => e.options[t - 1]?.label;
 	return /* @__PURE__ */ I.jsxs(z, {
 		title: n ? "AI 建议" : "AI 反馈摘要",
@@ -13735,7 +13742,7 @@ function pu({ data: e, kind: t }) {
 			onSubmit: async function(e) {
 				e.preventDefault(), h(!0), p("");
 				try {
-					let e = await R(pl + "/ai/" + t, {
+					let e = await R(ml + "/ai/" + t, {
 						method: "POST",
 						body: {
 							consent: c,
@@ -13838,7 +13845,7 @@ function pu({ data: e, kind: t }) {
 		})]
 	});
 }
-function mu({ onSignedIn: e }) {
+function hu({ onSignedIn: e }) {
 	let [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1), [s, c] = T.useState(!1), [l, u] = T.useState(""), d = T.useRef(null);
 	async function f() {
 		if (d.current?.reportValidity()) {
@@ -13940,7 +13947,7 @@ function mu({ onSignedIn: e }) {
 		]
 	});
 }
-function hu() {
+function gu() {
 	let [e, t] = T.useState(null), [n, r] = T.useState(null), [i, a] = T.useState(""), o = Math.max(1, Number(sl.get("questionsPage")) || 1), s = Math.max(1, Number(sl.get("participatedPage")) || 1), c = T.useCallback(async () => {
 		let e = await R("/api/account");
 		t(e), e.email && r(await R("/api/account/polls?questionsPage=" + o + "&participatedPage=" + s));
@@ -13954,9 +13961,9 @@ function hu() {
 			email: ""
 		}), r(null);
 	}
-	return e ? /* @__PURE__ */ I.jsxs(Cl, {
+	return e ? /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
-		children: [/* @__PURE__ */ I.jsx(bl, {
+		children: [/* @__PURE__ */ I.jsx(xl, {
 			title: "我的信息",
 			subtitle: "登录后，换个设备也能管理保存到账号里的题目。"
 		}), e.enabled ? e.email ? /* @__PURE__ */ I.jsxs("div", {
@@ -13981,7 +13988,7 @@ function hu() {
 					}),
 					/* @__PURE__ */ I.jsx(B, { children: i })
 				]
-			}), n && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(gu, {
+			}), n && /* @__PURE__ */ I.jsxs(I.Fragment, { children: [/* @__PURE__ */ I.jsx(_u, {
 				title: "我参与过的投票",
 				items: n.participated,
 				currentPage: n.participatedPage,
@@ -13989,7 +13996,7 @@ function hu() {
 				makeHref: (e) => "/account?questionsPage=" + n.questionsPage + "&participatedPage=" + e,
 				empty: "你参与过的投票会显示在这里。",
 				participated: !0
-			}), /* @__PURE__ */ I.jsx(gu, {
+			}), /* @__PURE__ */ I.jsx(_u, {
 				title: "我的问题足迹",
 				items: n.polls,
 				currentPage: n.questionsPage,
@@ -13999,7 +14006,7 @@ function hu() {
 			})] })]
 		}) : /* @__PURE__ */ I.jsx(z, {
 			title: "邮箱登录",
-			children: /* @__PURE__ */ I.jsx(mu, { onSignedIn: () => {
+			children: /* @__PURE__ */ I.jsx(hu, { onSignedIn: () => {
 				location.reload();
 			} })
 		}) : /* @__PURE__ */ I.jsxs(z, {
@@ -14012,15 +14019,15 @@ function hu() {
 				})
 			})]
 		})]
-	}) : /* @__PURE__ */ I.jsxs(Cl, {
+	}) : /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
-		children: [/* @__PURE__ */ I.jsx(bl, {
+		children: [/* @__PURE__ */ I.jsx(xl, {
 			title: "我的信息",
 			subtitle: "正在查看登录状态。"
 		}), /* @__PURE__ */ I.jsx(B, { children: i })]
 	});
 }
-function gu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
+function _u({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
 	let s = (e) => new Date(e).toLocaleString("zh-CN", {
 		month: "numeric",
 		day: "numeric",
@@ -14111,7 +14118,7 @@ function gu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, 
 		]
 	});
 }
-function _u() {
+function vu() {
 	let [e, t] = T.useState(""), [n, r] = T.useState(null), [i, a] = T.useState(""), [o, s] = T.useState(!1);
 	async function c() {
 		s(!0), a("");
@@ -14136,10 +14143,10 @@ function _u() {
 			}
 		}
 	}
-	return /* @__PURE__ */ I.jsxs(Cl, {
+	return /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
 		children: [
-			/* @__PURE__ */ I.jsx(bl, { title: "处理举报" }),
+			/* @__PURE__ */ I.jsx(xl, { title: "处理举报" }),
 			/* @__PURE__ */ I.jsx(z, {
 				title: "运营凭证",
 				children: /* @__PURE__ */ I.jsxs("div", {
@@ -14208,10 +14215,10 @@ function _u() {
 		]
 	});
 }
-function vu() {
-	return /* @__PURE__ */ I.jsxs(Cl, {
+function yu() {
+	return /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
-		children: [/* @__PURE__ */ I.jsx(bl, { title: "隐私说明" }), /* @__PURE__ */ I.jsxs(z, {
+		children: [/* @__PURE__ */ I.jsx(xl, { title: "隐私说明" }), /* @__PURE__ */ I.jsxs(z, {
 			title: "我们会记录什么",
 			children: [
 				/* @__PURE__ */ I.jsx("p", { children: "我们会记录题目、选项、上传的图片、你填写的昵称、投票和理由，以及分享链接的打开和回访。匿名浏览器标识用于限制每个浏览器投一票。这些信息也用于展示结果和统计分享情况。" }),
@@ -14223,7 +14230,7 @@ function vu() {
 		})]
 	});
 }
-function yu() {
+function bu() {
 	let [e, t] = T.useState("正在确认你的登录链接。");
 	return T.useEffect(() => {
 		let e = new URLSearchParams(location.hash.slice(1)), n = e.get("access_token"), r = e.get("type"), i = e.has("error") || e.has("error_code") || sl.has("error") || sl.has("error_code");
@@ -14235,9 +14242,9 @@ function yu() {
 			method: "POST",
 			body: { accessToken: n }
 		}).then((e) => location.replace(e.returnTo === "/new" ? "/new" : "/account")).catch((e) => t(e.status && e.status < 500 ? e.message : "暂时无法确认登录，请重新发送登录邮件。"));
-	}, []), /* @__PURE__ */ I.jsxs(Cl, {
+	}, []), /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
-		children: [/* @__PURE__ */ I.jsx(bl, { title: e }), e !== "正在确认你的登录链接。" && /* @__PURE__ */ I.jsx(L, {
+		children: [/* @__PURE__ */ I.jsx(xl, { title: e }), e !== "正在确认你的登录链接。" && /* @__PURE__ */ I.jsx(L, {
 			asChild: !0,
 			className: "self-start",
 			children: /* @__PURE__ */ I.jsxs("a", {
@@ -14247,10 +14254,10 @@ function yu() {
 		})]
 	});
 }
-function bu() {
-	return /* @__PURE__ */ I.jsxs(Cl, {
+function xu() {
+	return /* @__PURE__ */ I.jsxs(wl, {
 		narrow: !0,
-		children: [/* @__PURE__ */ I.jsx(bl, { title: "这个分享链接已经失效了。" }), /* @__PURE__ */ I.jsx(L, {
+		children: [/* @__PURE__ */ I.jsx(xl, { title: "这个分享链接已经失效了。" }), /* @__PURE__ */ I.jsx(L, {
 			asChild: !0,
 			className: "self-start",
 			children: /* @__PURE__ */ I.jsxs("a", {
@@ -14261,9 +14268,9 @@ function bu() {
 	});
 }
 xt.createRoot(document.querySelector("#app")).render(/* @__PURE__ */ I.jsx(function() {
-	Sl(), T.useEffect(() => {
+	Cl(), T.useEffect(() => {
 		document.querySelector("#app")?.setAttribute("aria-busy", "false");
 	}, []);
 	let e = cl === "auth" && ll === "callback" || !cl && ul.has("access_token");
-	return cl === "new" ? /* @__PURE__ */ I.jsx(tu, {}) : cl === "p" || dl ? /* @__PURE__ */ I.jsx(ou, {}) : cl === "account" ? /* @__PURE__ */ I.jsx(hu, {}) : cl === "privacy" ? /* @__PURE__ */ I.jsx(vu, {}) : cl === "ops" ? /* @__PURE__ */ I.jsx(_u, {}) : cl === "s" ? /* @__PURE__ */ I.jsx(bu, {}) : e ? /* @__PURE__ */ I.jsx(yu, {}) : /* @__PURE__ */ I.jsx(H, {});
+	return cl === "new" ? /* @__PURE__ */ I.jsx(nu, {}) : cl === "p" || fl ? /* @__PURE__ */ I.jsx(su, {}) : cl === "account" ? /* @__PURE__ */ I.jsx(gu, {}) : cl === "privacy" ? /* @__PURE__ */ I.jsx(yu, {}) : cl === "ops" ? /* @__PURE__ */ I.jsx(vu, {}) : cl === "s" ? /* @__PURE__ */ I.jsx(xu, {}) : e ? /* @__PURE__ */ I.jsx(bu, {}) : /* @__PURE__ */ I.jsx(tu, {});
 }, {}));
