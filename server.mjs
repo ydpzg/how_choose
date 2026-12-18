@@ -276,7 +276,7 @@ app.get('/api/polls/:id', async (req, res) => {
       option.percent = data.total ? Math.round(option.count * 100 / data.total) : 0;
     }
     data.reasons = (await all(`
-      SELECT v.id, v.choice, v.reason, v.author_name,
+      SELECT v.id, v.choice, v.reason, v.created, v.author_name,
         (SELECT count(*) FROM reason_reactions r WHERE r.vote=v.id AND r.value=1) AS likes,
         (SELECT count(*) FROM reason_reactions r WHERE r.vote=v.id AND r.value=-1) AS dislikes,
         (SELECT value FROM reason_reactions r WHERE r.vote=v.id AND r.person=?) AS my_reaction,

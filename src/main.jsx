@@ -394,7 +394,8 @@ function Reasons({ data, refresh, setNotice }) {
   return <Panel title="大家的理由"><ul className="m-0 list-none p-0">{data.reasons.map(item => {
     const option = data.options.find(value => value.id === item.choice)?.label;
     return <li className="reason-item" key={item.id}><div className="reason-content stack gap-1">
-      <div className="flex flex-wrap items-center gap-2"><strong>{option}</strong>{item.authorName && <Badge variant="muted" className="reason-author">{item.authorName}</Badge>}</div><p>{item.reason}</p>
+      <div className="flex flex-wrap items-center gap-2"><strong>{option}</strong></div><p>{item.reason}</p>
+      <div className="reason-meta"><span><UserRound size={14} aria-hidden="true" />{item.authorName || '匿名用户'}</span><time dateTime={new Date(item.created).toISOString()}><Clock3 size={14} aria-hidden="true" />{new Date(item.created).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
     </div><div className="reason-actions" role="group" aria-label="理由操作"><div className="reaction-group">
       <span className="reaction-tooltip" data-tooltip="赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === 1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === 1} aria-label={'赞同这条理由，' + item.likes + ' 人'} onClick={() => reactTo(item, 1)}><ThumbsUp /><span>{item.likes}</span></Button></span>
       <span className="reaction-tooltip" data-tooltip="不赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === -1} aria-label={'不赞同这条理由，' + item.dislikes + ' 人'} onClick={() => reactTo(item, -1)}><ThumbsDown /><span>{item.dislikes}</span></Button></span>

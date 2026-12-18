@@ -13260,14 +13260,31 @@ function au({ data: e, refresh: t, setNotice: n }) {
 					className: "reason-item",
 					children: [/* @__PURE__ */ I.jsxs("div", {
 						className: "reason-content stack gap-1",
-						children: [/* @__PURE__ */ I.jsxs("div", {
-							className: "flex flex-wrap items-center gap-2",
-							children: [/* @__PURE__ */ I.jsx("strong", { children: n }), t.authorName && /* @__PURE__ */ I.jsx(ao, {
-								variant: "muted",
-								className: "reason-author",
-								children: t.authorName
-							})]
-						}), /* @__PURE__ */ I.jsx("p", { children: t.reason })]
+						children: [
+							/* @__PURE__ */ I.jsx("div", {
+								className: "flex flex-wrap items-center gap-2",
+								children: /* @__PURE__ */ I.jsx("strong", { children: n })
+							}),
+							/* @__PURE__ */ I.jsx("p", { children: t.reason }),
+							/* @__PURE__ */ I.jsxs("div", {
+								className: "reason-meta",
+								children: [/* @__PURE__ */ I.jsxs("span", { children: [/* @__PURE__ */ I.jsx(gt, {
+									size: 14,
+									"aria-hidden": "true"
+								}), t.authorName || "匿名用户"] }), /* @__PURE__ */ I.jsxs("time", {
+									dateTime: new Date(t.created).toISOString(),
+									children: [/* @__PURE__ */ I.jsx(me, {
+										size: 14,
+										"aria-hidden": "true"
+									}), new Date(t.created).toLocaleString("zh-CN", {
+										month: "numeric",
+										day: "numeric",
+										hour: "2-digit",
+										minute: "2-digit"
+									})]
+								})]
+							})
+						]
 					}), /* @__PURE__ */ I.jsxs("div", {
 						className: "reason-actions",
 						role: "group",
