@@ -56,15 +56,25 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
 
 const accountEntry = document.querySelector('#account-entry');
 let accountEntryVersion = 0;
-function showAccountEntry(signedIn) {
+function showAccountEntry(signedIn, email) {
   accountEntryVersion++;
-  accountEntry.textContent = signedIn ? '我的账号' : '登录';
+  const label = signedIn ? email || '我的账号' : '登录';
+  accountEntry.textContent = label;
+  accountEntry.classList.toggle('has-email', Boolean(signedIn && email));
+  if (signedIn && email) {
+    accountEntry.title = email;
+    accountEntry.setAttribute('aria-label', email + '，打开我的账号');
+  } else {
+    accountEntry.removeAttribute('title');
+    accountEntry.removeAttribute('aria-label');
+  }
 }
 async function refreshAccountEntry() {
   const version = accountEntryVersion;
   try {
-    const { signedIn } = await api('/api/account?view=status');
-    if (version === accountEntryVersion) showAccountEntry(signedIn);
+    const view = route === 'p' ? 'presence' : 'status';
+    const { signedIn, email } = await api('/api/account?view=' + view);
+    if (version === accountEntryVersion) showAccountEntry(signedIn, email);
   } catch { /* The account link still leads to the login page. */ }
 }
 
@@ -688,7 +698,7 @@ function emailLogin(onSignedIn) {
     if (code.disabled) { send.click(); return; }
     void action(login, notice, async () => {
       await api('/api/auth/verify', { method: 'POST', body: { email: email.value, code: code.value } });
-      showAccountEntry(true);
+      if (route !== 'account') await refreshAccountEntry();
       await onSignedIn();
     });
   } }, field('邮箱', email), row(send, changeEmail), delivery, codeField, login, notice);
@@ -714,7 +724,7 @@ async function completeEmailLink() {
 
 async function accountPage() {
   const account = await api('/api/account');
-  showAccountEntry(Boolean(account.email));
+  showAccountEntry(Boolean(account.email), account.email);
   const pageHeading = heading(account.email ? '我的账号' : '登录', '登录后，换个设备也能管理保存到账号里的题目。');
   if (!account.enabled) {
     root.replaceChildren(pageHeading, section(node('p', {}, '邮箱登录暂未开放。'), row(link('发个问题', '/new'))));

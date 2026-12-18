@@ -106,7 +106,9 @@ export function registerAccounts(app, { get, all, run, atomic, fail, random, has
   }
 
   app.get('/api/account', load, (req, res) => {
-    if (req.query.view === 'status') return res.json({ signedIn: Boolean(req.account) });
+    const signedIn = Boolean(req.account);
+    if (req.query.view === 'presence') return res.json({ signedIn });
+    if (req.query.view === 'status') return res.json(signedIn ? { signedIn, email: req.account.email } : { signedIn });
     res.json({ enabled, email: req.account?.email ?? null });
   });
   app.post('/api/auth/otp', async (req, res) => {

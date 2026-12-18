@@ -313,7 +313,17 @@ progress::-moz-progress-bar { background: var(--green); border-radius: 999px; }
   .submit-row button { min-width: 156px; }
 }
 
-.site-nav { display: flex; gap: clamp(10px, 3vw, 24px); align-items: center; }
+.site-nav { display: flex; gap: clamp(10px, 3vw, 24px); align-items: center; min-width: 0; }
+.site-nav .header-action { flex: none; white-space: nowrap; }
+.site-header .brand { flex: none; white-space: nowrap; }
+.site-nav #account-entry.has-email {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 44px;
+}
 .account-email { overflow-wrap: anywhere; min-width: 0; }
 .account-polls { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .account-polls li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--line); }

@@ -317,7 +317,10 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     const firstDevice = await authenticate(email);
     assert.deepEqual(await (await firstDevice('/api/account')).json(), { enabled: true, email });
     const signedInNav = await firstDevice('/api/account?view=status');
-    assert.deepEqual(await signedInNav.json(), { signedIn: true });
+    assert.deepEqual(await signedInNav.json(), { signedIn: true, email });
+    assert.match(signedInNav.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await (await firstDevice('/api/account?view=presence')).json(), { signedIn: true });
+    assert.deepEqual(await (await visitor('/api/account?view=presence')).json(), { signedIn: false });
     const publicResponse = await (await firstDevice(textPath)).json();
     assert.equal(publicResponse.authorName, '小林');
     assert.ok(!JSON.stringify(publicResponse).includes(email));
