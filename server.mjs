@@ -218,15 +218,19 @@ app.get('/api/home/rankings', async (req, res) => {
     WITH eligible AS (
       SELECT id, question, closed, created FROM polls
       WHERE public_listing = 1 AND removed IS NULL AND expires > ?
+    ), reason_counts AS (
+      SELECT poll, COUNT(*) AS reasons FROM votes WHERE reason <> '' GROUP BY poll
+    ), visit_counts AS (
+      SELECT poll, COUNT(*) AS visits FROM events WHERE kind = 'open' GROUP BY poll
     ), scores AS (
       SELECT e.id, e.question, e.closed, e.created,
-        SUM(CASE WHEN v.created >= ? THEN 1 ELSE 0 END) AS recent_votes,
-        SUM(CASE WHEN v.reason <> '' THEN 1 ELSE 0 END) AS reasons
-      FROM eligible e LEFT JOIN votes v ON e.id = v.poll
-      GROUP BY e.id, e.question, e.closed, e.created
+        COALESCE(r.reasons, 0) AS reasons, COALESCE(v.visits, 0) AS visits
+      FROM eligible e
+      LEFT JOIN reason_counts r ON e.id = r.poll
+      LEFT JOIN visit_counts v ON e.id = v.poll
     ), ranks AS (
-      SELECT *, 'popular' AS list, ROW_NUMBER() OVER (ORDER BY recent_votes DESC, created DESC, id) AS rank
-      FROM scores WHERE recent_votes > 0
+      SELECT *, 'popular' AS list, ROW_NUMBER() OVER (ORDER BY visits DESC, created DESC, id) AS rank
+      FROM scores WHERE visits > 0
       UNION ALL
       SELECT *, 'discussed', ROW_NUMBER() OVER (ORDER BY reasons DESC, created DESC, id)
       FROM scores WHERE reasons > 0
@@ -235,7 +239,7 @@ app.get('/api/home/rankings', async (req, res) => {
       FROM scores
     )
     SELECT id, question, closed, list FROM ranks WHERE rank <= 10 ORDER BY list, rank
-  `, now, now - 7 * day);
+  `, now);
   const lists = { popular: [], discussed: [], latest: [] };
   for (const entry of ranked) {
     lists[entry.list].push({ question: entry.question, path: '/p/' + entry.id, closed: Boolean(entry.closed) });

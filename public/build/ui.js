@@ -12345,7 +12345,7 @@ function wl({ index: e }) {
 var Tl = [
 	[
 		"popular",
-		"热门",
+		"访问最多次",
 		gt
 	],
 	[

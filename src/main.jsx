@@ -102,7 +102,7 @@ function RankIcon({ index }) {
   return <span className={cn(classes)} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>;
 }
 const rankingKinds = [
-  ['popular', '热门', TrendingUp], ['discussed', '理由最多', MessageCircle], ['latest', '最新', Clock3]
+  ['popular', '访问最多次', TrendingUp], ['discussed', '理由最多', MessageCircle], ['latest', '最新', Clock3]
 ];
 function RankingTabs({ selected, onChange }) {
   return <div className="row-actions" role="group" aria-label="切换榜单">
