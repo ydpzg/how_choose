@@ -545,13 +545,15 @@ async function renderPoll({ focusKey, announcement } = {}) {
     ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
     parts.push(section(node('h2', { id: 'reasons-heading', tabindex: '-1' }, '大家的理由'), node('ul', { class: 'list-group list-group-flush reasons' }, data.reasons.map(item => {
-      const remove = button('删除这条理由', () => action(remove, notice, async () => {
+      const remove = button('删除', () => action(remove, notice, async () => {
         await api(pollPath + '/votes/' + item.id + '/reason', { method: 'DELETE' });
         const index = data.reasons.findIndex(reason => reason.id === item.id);
         const adjacent = data.reasons[index + 1] || data.reasons[index - 1];
         await renderPoll({ focusKey: adjacent ? 'reason-' + adjacent.id + '-reaction-1' : 'poll-title', announcement: '这条理由已删除。' });
-      }), 'btn btn-sm btn-outline-secondary', 'trash');
+      }), 'btn btn-sm btn-outline-secondary ms-auto', 'trash');
       remove.dataset.focusKey = 'reason-' + item.id + '-delete';
+      remove.setAttribute('aria-label', '删除这条理由');
+      remove.title = '删除这条理由';
       const label = data.options.find(option => option.id === item.choice)?.label;
       const react = (value, name, count, symbol) => {
         const control = button(name + ' ' + count, () => action(control, notice, async () => {
@@ -565,11 +567,14 @@ async function renderPoll({ focusKey, announcement } = {}) {
       };
       return node('li', { class: 'list-group-item reason-item' },
         node('div', { class: 'row g-3 align-items-start' },
-          node('div', { class: 'col-12 col-sm-8 reason-content' },
+          node('div', { class: 'col-12 reason-content' },
             node('div', { class: 'd-flex align-items-center gap-2 flex-wrap' }, node('strong', {}, label), item.authorName && node('span', { class: 'badge rounded-pill text-bg-light reason-author' }, item.authorName)),
             node('p', { class: 'mt-1' }, item.reason)),
-          node('div', { class: 'col-12 col-sm-4 d-flex justify-content-end align-items-start flex-wrap gap-2 reason-actions' },
-            react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove)));
+          node('div', { class: 'col-12 reason-actions' },
+            node('div', { class: 'btn-toolbar gap-2', role: 'toolbar', 'aria-label': '理由操作' },
+              node('div', { class: 'btn-group btn-group-sm', role: 'group', 'aria-label': '评价这条理由' },
+                react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down')),
+              item.removable && remove))));
     }))));
   }
   let relatedPolls;
