@@ -1,3 +1,6 @@
+import { actionLabel, button, field, formBlock, heading, icon, link, node, panel, rankMarker, row, section, setActionLabel, status, textInput } from './ui.js';
+import { homePage, starterExamples } from './home.js';
+
 const root = document.querySelector('#app');
 const uploadLimitMb = Number(document.querySelector('meta[name=upload-limit-mb]')?.content || 5);
 const params = new URLSearchParams(location.search);
@@ -17,77 +20,6 @@ const pollPath = '/api/polls/' + encodeURIComponent(id || '');
 const share = params.get('share');
 root.classList.add(route === 'new' ? 'create-page' : route === 'p' || manager ? 'poll-page' :
   route ? 'utility-page' : 'home-page');
-
-function node(tag, attributes = {}, ...children) {
-  const element = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
-    else if (value !== undefined && value !== null && value !== false) element.setAttribute(name, value === true ? '' : value);
-  }
-  element.append(...children.flat().filter(child => child !== undefined && child !== null && child !== false));
-  return element;
-}
-const svgNamespace = 'http://www.w3.org/2000/svg';
-function icon(name) {
-  const svg = document.createElementNS(svgNamespace, 'svg');
-  for (const [attribute, value] of Object.entries({
-    class: 'ui-icon flex-shrink-0', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
-    stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-    'aria-hidden': 'true', focusable: 'false'
-  })) svg.setAttribute(attribute, value);
-  const use = document.createElementNS(svgNamespace, 'use');
-  use.setAttribute('href', '/icons/ui.svg#' + name);
-  svg.append(use);
-  return svg;
-}
-function rankMarker(index) {
-  if (index < 3) return node('span', {
-    class: 'rank-number rank-medal rank-medal-' + (index + 1) + ' flex-shrink-0 d-inline-flex align-items-center justify-content-center', 'aria-label': '第 ' + (index + 1) + ' 名'
-  }, node('img', { class: 'rank-crown-icon', src: '/icons/fontawesome-crown.svg', alt: '' }));
-  return node('span', { class: 'rank-number flex-shrink-0', 'aria-hidden': true }, String(index + 1).padStart(2, '0'));
-}
-
-function actionLabel(label, symbol, iconAfter = false) {
-  const text = node('span', { class: 'action-label' }, label);
-  if (!symbol) return [text];
-  return iconAfter ? [text, icon(symbol)] : [icon(symbol), text];
-}
-
-function setActionLabel(control, label, symbol) {
-  control.classList.add('icon-action', 'd-inline-flex', 'align-items-center', 'justify-content-center');
-  control.replaceChildren(...actionLabel(label, symbol));
-}
-
-const heading = (title, sub) => node('div', {}, node('h1', { class: 'page-title' }, title), sub && node('p', { class: 'lede mb-0' }, sub));
-const panel = (extraClass, ...children) => node('section', { class: ['card product-panel', extraClass].filter(Boolean).join(' ') },
-  node('div', { class: 'card-body vstack gap-3' }, children));
-const section = (...children) => panel('', ...children);
-const formBlock = (...children) => node('section', { class: 'card form-block' }, node('div', { class: 'card-body vstack gap-3' }, children));
-let fieldId = 0;
-function buttonClass(css, symbol) {
-  const variants = { secondary: 'btn-outline-success', danger: 'btn-outline-danger' };
-  const classes = css?.split(/\s+/).filter(Boolean) || [];
-  if (!classes.includes('btn')) classes.unshift('btn');
-  if (css === 'secondary' || css === 'danger') return ['btn', variants[css], symbol && 'icon-action', symbol && 'd-inline-flex', symbol && 'align-items-center', symbol && 'justify-content-center'].filter(Boolean).join(' ');
-  if (!classes.some(name => name.startsWith('btn-'))) classes.push('btn-primary');
-  if (symbol) classes.push('icon-action', 'd-inline-flex', 'align-items-center', 'justify-content-center');
-  return classes.join(' ');
-}
-const button = (label, click, css, symbol, iconAfter) => node('button', {
-  type: 'button', onclick: click, class: buttonClass(css, symbol)
-}, symbol ? actionLabel(label, symbol, iconAfter) : label);
-const link = (label, href, symbol = href === '/new' ? 'plus' : null, iconAfter) => node('a', {
-  class: ['btn', 'btn-primary', 'd-inline-flex', 'align-items-center', 'justify-content-center', symbol && 'icon-action'].filter(Boolean).join(' '), href
-}, symbol ? actionLabel(label, symbol, iconAfter) : label);
-const status = () => node('p', { class: 'text-danger status mb-0', role: 'status' });
-const field = (label, control) => {
-  const controlId = control.id || 'field-' + (++fieldId);
-  control.id = controlId;
-  control.classList.add(control.tagName === 'SELECT' ? 'form-select' : 'form-control');
-  return node('div', { class: 'field' }, node('label', { class: 'form-label', for: controlId }, label), control);
-};
-const row = (...children) => node('div', { class: 'd-flex flex-wrap gap-2 align-items-center' }, children);
-const textInput = attributes => node('input', { type: 'text', class: 'form-control', ...attributes });
 
 async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const raw = body instanceof File;
@@ -139,9 +71,34 @@ async function action(control, notice, work) {
   notice.textContent = '';
   try { await work(); }
   catch (error) {
+    if (error.inline) return;
     notice.textContent = ['TimeoutError', 'AbortError', 'TypeError'].includes(error.name)
       ? '刚才没连上，试着再来一次。' : error.message;
   } finally { control.disabled = false; }
+}
+
+function inputError(control, id) {
+  const error = node('p', { id, class: 'invalid-feedback d-block', hidden: true, role: 'alert' });
+  const describedBy = [control.getAttribute('aria-describedby'), id].filter(Boolean).join(' ');
+  control.setAttribute('aria-describedby', describedBy);
+  const clear = () => clearFieldError(control, error);
+  control.addEventListener('input', clear);
+  control.addEventListener('change', clear);
+  return error;
+}
+
+function clearFieldError(control, error) {
+  error.textContent = '';
+  error.hidden = true;
+  control.removeAttribute('aria-invalid');
+}
+
+function rejectField(control, error, message) {
+  error.textContent = message;
+  error.hidden = false;
+  control.setAttribute('aria-invalid', 'true');
+  control.focus();
+  throw Object.assign(new Error(message), { inline: true });
 }
 
 function copyField(label, path, track) {
@@ -175,132 +132,6 @@ const questionExamples = [
   '这两款包买哪个颜色？'
 ];
 
-const starterExamples = [
-  { id: 'dinner', question: '周末聚餐吃什么？', options: ['火锅', '烧烤', '日料'] },
-  { id: 'outing', question: '周六下午去哪儿？', options: ['逛展', '去公园散步', '看电影'] },
-  { id: 'gift', question: '送朋友哪份生日礼物？', options: ['咖啡豆礼盒', '手作陶瓷杯'] }
-];
-
-function starterCarousel() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = reducedMotion.matches;
-  let index = 0;
-  let timer;
-  const question = node('h3', { class: 'starter-question' });
-  const options = node('ul', { class: 'list-inline d-flex flex-wrap gap-2 p-0 m-0' });
-  const useExample = link('用这个例子', '/new', 'arrow-right', true);
-  const slide = node('div', { class: 'starter-slide vstack gap-3' }, question, options, useExample);
-
-  function render() {
-    const example = starterExamples[index];
-    question.textContent = example.question;
-    options.replaceChildren(...example.options.map(label => node('li', { class: 'list-inline-item badge rounded-pill starter-option' }, label)));
-    useExample.href = '/new?example=' + encodeURIComponent(example.id);
-  }
-
-  function schedule() {
-    clearInterval(timer);
-    slide.setAttribute('aria-live', paused ? 'polite' : 'off');
-    if (!paused && !document.hidden) {
-      timer = setInterval(() => step(1), 5000);
-    }
-  }
-
-  function step(direction) {
-    index = (index + direction + starterExamples.length) % starterExamples.length;
-    render();
-  }
-
-  function updateToggle() {
-    setActionLabel(toggle, paused ? '继续切换' : '暂停切换', paused ? 'play' : 'pause');
-  }
-
-  function manualStep(direction) {
-    paused = true;
-    updateToggle();
-    schedule();
-    step(direction);
-  }
-
-  const toggle = button('暂停切换', () => {
-    paused = !paused;
-    updateToggle();
-    schedule();
-  }, 'secondary', 'pause');
-  useExample.addEventListener('focus', () => {
-    paused = true;
-    updateToggle();
-    schedule();
-  });
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) paused = true;
-    updateToggle();
-    schedule();
-  });
-  document.addEventListener('visibilitychange', schedule);
-  window.addEventListener('pagehide', () => clearInterval(timer));
-  window.addEventListener('pageshow', schedule);
-  render();
-  updateToggle();
-  schedule();
-  return panel('starter-panel', node('h2', {}, '不知道怎么问？试试这些'), slide,
-    row(button('上一个', () => manualStep(-1), 'secondary', 'arrow-left'),
-      button('下一个', () => manualStep(1), 'secondary', 'arrow-right', true), toggle));
-}
-
-async function homePage() {
-  const list = node('div', { 'aria-live': 'polite' }, '正在找大家公开的问题…');
-  const kinds = [['popular', '热门', 'trend'], ['discussed', '理由最多', 'message'], ['latest', '最新', 'clock']];
-  let selected = 'popular';
-  let rankings;
-  function renderRankings() {
-    if (!rankings) return;
-    const entries = rankings[selected];
-    if (!entries.length) {
-      list.replaceChildren(node('div', { class: 'ranking-empty vstack gap-3' },
-        node('p', {}, '这里还没有公开的问题。'), row(link('发个问题', '/new'))));
-      return;
-    }
-    list.replaceChildren(node('ol', { class: 'list-group list-group-flush ranking-list' }, entries.map((entry, index) => node('li', { class: 'list-group-item p-0' },
-      node('a', { class: 'list-group-item list-group-item-action d-flex align-items-center gap-2', href: entry.path }, rankMarker(index),
-        node('span', { class: 'rank-title flex-grow-1' }, entry.question),
-        entry.closed && node('span', { class: 'badge rounded-pill pill' }, '投票已结束'),
-        node('span', { class: 'badge rounded-pill rank-action d-inline-flex align-items-center gap-1' },
-          icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票'))))));
-  }
-  const filters = new Map(kinds.map(([kind, label, symbol]) => [kind, button(label, () => {
-    selected = kind;
-    for (const [key, control] of filters) control.setAttribute('aria-pressed', String(key === selected));
-    renderRankings();
-  }, 'secondary', symbol)]));
-  for (const [kind, control] of filters) control.setAttribute('aria-pressed', String(kind === selected));
-  root.replaceChildren(
-    node('div', { class: 'home-hero rounded-4 p-4 p-lg-5' }, node('div', { class: 'row align-items-center g-4' },
-      node('div', { class: 'col-12 col-md-7 home-hero-content vstack gap-3' },
-        heading('拿不准？让陌生人替你选，从此不再纠结。', '发个问题，听听陌生人的选择和理由。'),
-        row(link('发个问题', '/new'))),
-      node('div', { class: 'col-12 col-md-5 hero-options d-none d-md-grid gap-3', 'aria-hidden': true },
-        node('span', { class: 'hero-option hero-option-a d-flex align-items-center justify-content-between gap-3' }, 'A', node('small', {}, '火锅')),
-        node('span', { class: 'hero-option hero-option-b d-flex align-items-center justify-content-between gap-3' }, 'B', node('small', {}, '烧烤'))))),
-    node('div', { class: 'row g-4 align-items-start home-content' },
-      node('div', { class: 'col-12 col-lg-7' }, section(node('h2', {}, '大家在选什么'), node('div', { class: 'd-flex flex-wrap gap-2 ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), list)),
-      node('div', { class: 'col-12 col-lg-5' }, starterCarousel()))
-  );
-  async function load() {
-    try {
-      rankings = await api('/api/home/rankings');
-      renderRankings();
-    } catch {
-      const retry = button('再试一次', () => {
-        retry.disabled = true;
-        void load();
-      }, 'secondary');
-      list.replaceChildren(node('p', { class: 'hint' }, '榜单暂时没打开。'), retry);
-    }
-  }
-  await load();
-}
-
 const pendingPublishKey = 'how-choose-pending-publish-v1';
 
 function readPendingPublish() {
@@ -328,8 +159,9 @@ function createPage() {
   const starter = starterExamples.find(item => item.id === params.get('example'));
   const example = questionExamples[Math.floor(Math.random() * questionExamples.length)];
   const question = node('textarea', {
-    rows: 2, required: true, placeholder: example + '（按 Tab 填充）'
+    rows: 2, placeholder: example + '（按 Tab 填充）', 'aria-required': 'true'
   });
+  const questionError = inputError(question, 'question-error');
   if (attempt || starter) {
     question.value = attempt?.body.question || starter.question;
   }
@@ -338,8 +170,21 @@ function createPage() {
         event.repeat || event.isComposing || question.value.trim()) return;
     event.preventDefault();
     question.value = example;
+    clearFieldError(question, questionError);
+    updateExampleButton();
   });
+  const exampleFill = button('填入示例', () => {
+    if (question.value.trim()) return;
+    question.value = example;
+    clearFieldError(question, questionError);
+    updateExampleButton();
+    question.focus();
+  }, 'secondary', 'plus');
+  function updateExampleButton() { exampleFill.disabled = Boolean(question.value.trim()); }
+  question.addEventListener('input', updateExampleButton);
+  updateExampleButton();
   const authorName = textInput({ placeholder: '比如小林', autocomplete: 'nickname', 'aria-describedby': 'author-name-hint' });
+  const authorError = inputError(authorName, 'author-error');
   try { authorName.value = localStorage.getItem('how-choose-author-name') || ''; }
   catch { /* Storage can be blocked by the browser. */ }
   if (attempt) authorName.value = attempt.body.authorName;
@@ -362,10 +207,11 @@ function createPage() {
     grid.replaceChildren(...slots.map(slot => withImages ? slot.column : slot.card));
     slots.forEach((slot, index) => {
       const letter = 'ABCD'[index];
+      clearFieldError(withImages ? slot.label : slot.file, withImages ? slot.labelError : slot.fileError);
       slot.file.setAttribute('aria-label', '选项 ' + letter + ' 图片');
       slot.label.placeholder = '选项 ' + letter;
       slot.label.setAttribute('aria-label', withImages ? '给选项 ' + letter + ' 起个名字' : '选项 ' + letter);
-      slot.label.required = !withImages;
+      slot.label.setAttribute('aria-required', String(!withImages));
       slot.file.hidden = !withImages;
       slot.preview.hidden = !withImages || !slot.selected;
       slot.placeholder.hidden = !withImages || Boolean(slot.selected);
@@ -378,9 +224,9 @@ function createPage() {
   const add = button('加一个选项', () => addSlot(), 'secondary', 'plus');
   function addSlot() {
     const slot = {};
+    const optionNumber = slots.length + 1;
     slot.placeholder = node('div', { class: 'placeholder d-grid align-items-center justify-content-center', 'aria-hidden': true });
-    slot.preview = node('img', { alt: '选中的图片', hidden: true });
-    slot.preview.style.display = 'none';
+    slot.preview = node('img', { class: 'card-img-top preview-image', alt: '选中的图片', hidden: true });
     slot.file = node('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', onchange: () => {
       if (slot.url) URL.revokeObjectURL(slot.url);
       slot.uploadId = undefined;
@@ -390,18 +236,21 @@ function createPage() {
         slot.preview.src = slot.url;
       }
       slot.preview.hidden = !slot.selected;
-      slot.preview.style.display = slot.selected ? 'block' : 'none';
-      slot.placeholder.style.display = slot.selected ? 'none' : '';
+      slot.placeholder.hidden = Boolean(slot.selected);
     } });
     slot.file.classList.add('form-control');
+    slot.fileError = inputError(slot.file, 'option-file-error-' + optionNumber);
     slot.label = textInput({});
+    slot.labelError = inputError(slot.label, 'option-label-error-' + optionNumber);
+    slot.fileError.hidden = true;
+    slot.labelError.hidden = true;
     slot.remove = button('删掉这个选项', () => {
       if (slot.url) URL.revokeObjectURL(slot.url);
       slots.splice(slots.indexOf(slot), 1);
       update();
     }, 'secondary');
     slot.card = node('div', { class: 'card option-card h-100' }, slot.placeholder, slot.preview,
-      node('div', { class: 'card-body vstack gap-3' }, slot.file, slot.label, slot.remove));
+      node('div', { class: 'card-body vstack gap-3' }, slot.file, slot.fileError, slot.label, slot.labelError, slot.remove));
     slot.column = node('div', { class: 'col' }, slot.card);
     slots.push(slot);
     update();
@@ -421,11 +270,11 @@ function createPage() {
     '默认勾选后，这道题会进入首页公开榜单，也可能被搜索引擎收录。任何人都可能看到题目、选项和你填写的昵称。取消勾选后，不会出现在首页或搜索结果中；拿到投票链接的人仍可打开。');
   const publish = node('button', { type: 'submit', class: 'btn btn-primary icon-action' }, '发布问题');
   const fields = node('fieldset', { class: 'vstack gap-3 border-0 p-0 m-0', 'aria-label': '题目内容' },
-    formBlock(field('你想让大家帮你选什么？', question)),
+    formBlock(field('你想让大家帮你选什么？', question), questionError, row(exampleFill)),
     formBlock(
       node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
     formBlock(
-      field('你的昵称（选填）', authorName), authorHint,
+      field('你的昵称（选填）', authorName), authorError, authorHint,
       node('div', { class: 'form-check' },
         node('label', { class: 'form-check-label d-flex align-items-center gap-2' }, publicListing, node('span', { class: 'icon-text d-inline-flex align-items-center gap-2' }, icon('globe'), '在首页展示'))),
       publicHint));
@@ -442,20 +291,27 @@ function createPage() {
     if (busy) return;
     busy = true;
     await action(publish, notice, async () => {
-      fields.disabled = true;
       try {
         if (!attempt) {
+          clearFieldError(question, questionError);
+          clearFieldError(authorName, authorError);
+          for (const slot of slots) {
+            clearFieldError(slot.file, slot.fileError);
+            clearFieldError(slot.label, slot.labelError);
+          }
           const draft = question.value.trim();
-          if (!draft || [...draft].length > 80) throw new Error(draft ? '问题最多 80 字，试着写短一点。' : '先写一句你想问的问题。');
+          if (!draft || [...draft].length > 80) rejectField(question, questionError, draft ? '问题最多 80 字，试着写短一点。' : '先写一句你想问的问题。');
           const name = authorName.value.trim();
-          if ([...name].length > 30) throw new Error('昵称最多 30 字，可以写短一点或留空。');
+          if ([...name].length > 30) rejectField(authorName, authorError, '昵称最多 30 字，可以写短一点或留空。');
           const withImages = mode.value === 'image';
           for (const [index, slot] of slots.entries()) {
             const label = '选项 ' + 'ABCD'[index];
-            if (withImages && (!slot.selected || slot.selected.size > uploadLimitMb * 1024 * 1024)) throw new Error(slot.selected ? label + ' 的图片超过 ' + uploadLimitMb + ' MB，换张小一点的试试。' : '给' + label + '选一张图片。');
-            if (!withImages && !slot.label.value.trim()) throw new Error('给' + label + '填点内容。');
-            if ([...slot.label.value.trim()].length > 30) throw new Error(label + '最多 30 字。');
+            if (withImages && !slot.selected) rejectField(slot.file, slot.fileError, '给' + label + '选一张图片。');
+            if (withImages && slot.selected.size > uploadLimitMb * 1024 * 1024) rejectField(slot.file, slot.fileError, label + ' 的图片超过 ' + uploadLimitMb + ' MB，换张小一点的试试。');
+            if (!withImages && !slot.label.value.trim()) rejectField(slot.label, slot.labelError, '给' + label + '填点内容。');
+            if ([...slot.label.value.trim()].length > 30) rejectField(slot.label, slot.labelError, label + '最多 30 字。');
           }
+          fields.disabled = true;
           for (const slot of withImages ? slots : []) {
             if (!slot.uploadId) slot.uploadId = (await api('/api/uploads', { method: 'POST', body: slot.selected })).id;
           }
@@ -478,6 +334,7 @@ function createPage() {
         root.replaceChildren(heading('发好了', '分享投票链接，让更多人参与。' + audienceHint + accountHint + '管理链接留给自己，用来查看结果、公布选择或删除题目。'),
           section(node('h2', {}, attempt.body.question), node('ul', {}, labels.map(label => node('li', {}, label))),
             copyField('投票链接', '/p/' + result.id), copyField('管理链接', management), row(link('去管理这道题', management))));
+        root.querySelector('.page-title')?.focus();
         savePendingPublish();
         attempt = undefined;
       } catch (error) {
@@ -511,7 +368,8 @@ function reportControl() {
       form.replaceChildren(node('p', { role: 'status' }, '收到你的举报了。编号 ' + receipt.id + '。'));
     });
   } }, node('h2', {}, '举报这道题'), field('发生了什么？', reason), submit, notice);
-  const dialog = node('dialog', {}, form, button('关闭', () => dialog.close(), 'secondary'));
+  const dialog = node('dialog', { 'aria-labelledby': 'report-dialog-title' }, form, button('关闭', () => dialog.close(), 'secondary'));
+  form.querySelector('h2').id = 'report-dialog-title';
   return row(button('举报这道题', () => dialog.showModal(), 'secondary', 'flag'), dialog);
 }
 
@@ -611,7 +469,7 @@ function leadingOption(data) {
     tally && node('p', { class: 'hint' }, tally));
 }
 
-async function renderPoll() {
+async function renderPoll({ focusKey, announcement } = {}) {
   const query = new URLSearchParams();
   if (share) query.set('share', share);
   if (manager) query.set('manage', '1');
@@ -649,7 +507,6 @@ async function renderPoll() {
     const layer = node('span', { class: 'vote-ball-layer', 'aria-hidden': true });
     document.body.append(layer);
     const ball = node('span', { class: 'vote-ball' });
-    ball.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
     layer.append(ball);
     const animation = ball.animate([
       { transform: `translate3d(${startX}px, ${startY}px, 0) scale(.65)` },
@@ -687,17 +544,21 @@ async function renderPoll() {
       node('span', { class: 'badge rounded-pill pill author-name' }, data.authorName))),
     ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
-    parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'list-group list-group-flush reasons' }, data.reasons.map(item => {
+    parts.push(section(node('h2', { id: 'reasons-heading', tabindex: '-1' }, '大家的理由'), node('ul', { class: 'list-group list-group-flush reasons' }, data.reasons.map(item => {
       const remove = button('删除这条理由', () => action(remove, notice, async () => {
         await api(pollPath + '/votes/' + item.id + '/reason', { method: 'DELETE' });
-        await renderPoll();
+        const index = data.reasons.findIndex(reason => reason.id === item.id);
+        const adjacent = data.reasons[index + 1] || data.reasons[index - 1];
+        await renderPoll({ focusKey: adjacent ? 'reason-' + adjacent.id + '-reaction-1' : 'poll-title', announcement: '这条理由已删除。' });
       }), 'btn btn-sm btn-outline-secondary', 'trash');
+      remove.dataset.focusKey = 'reason-' + item.id + '-delete';
       const label = data.options.find(option => option.id === item.choice)?.label;
       const react = (value, name, count, symbol) => {
         const control = button(name + ' ' + count, () => action(control, notice, async () => {
           await api(pollPath + '/votes/' + item.id + '/reaction', { method: 'POST', body: { value: item.myReaction === value ? 0 : value } });
-          await renderPoll();
+          await renderPoll({ focusKey: 'reason-' + item.id + '-reaction-' + value, announcement: '理由的投票已更新。' });
         }), 'btn btn-sm btn-outline-success', symbol);
+        control.dataset.focusKey = 'reason-' + item.id + '-reaction-' + value;
         control.setAttribute('aria-pressed', String(item.myReaction === value));
         control.setAttribute('aria-label', name + '这条理由，' + count + ' 人');
         return control;
@@ -732,7 +593,7 @@ async function renderPoll() {
           await renderPoll();
         }), 'secondary', 'save');
       } else {
-        const dialog = node('dialog', {}, node('h2', {}, '邮箱登录'), emailLogin(async () => {
+        const dialog = node('dialog', { 'aria-labelledby': 'claim-dialog-title' }, node('h2', { id: 'claim-dialog-title' }, '邮箱登录'), emailLogin(async () => {
           dialog.close();
           await renderPoll();
         }), button('关闭', () => dialog.close(), 'secondary'));
@@ -757,6 +618,12 @@ async function renderPoll() {
     parts.push(section(row(data.total !== undefined && link('我也想发个问题', '/new?from=' + encodeURIComponent(id)), reportControl())));
   }
   root.replaceChildren(...parts);
+  if (announcement) notice.textContent = announcement;
+  if (focusKey) {
+    const target = [...root.querySelectorAll('[data-focus-key]')].find(element => element.dataset.focusKey === focusKey) ||
+      root.querySelector('.page-title');
+    target?.focus({ preventScroll: true });
+  }
   if (relatedPolls) {
     void api('/api/home/rankings').then(rankings => {
       const currentPath = '/p/' + encodeURIComponent(id);
@@ -869,7 +736,7 @@ async function completeEmailLink() {
   }
 }
 
-async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
+async function accountPage({ questionsPage = 1, participatedPage = 1, focusKey } = {}) {
   const account = await api('/api/account');
   showAccountEntry(Boolean(account.email), account.email);
   const pageHeading = heading(account.email ? '我的账号' : '登录', '登录后，换个设备也能管理保存到账号里的题目。');
@@ -892,18 +759,20 @@ async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
   const dateLabel = timestamp => new Date(timestamp).toLocaleString('zh-CN', {
     month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
   });
-  function pagination(currentPage, hasNext, changePage) {
+  function pagination(currentPage, hasNext, changePage, focusPrefix) {
     if (currentPage === 1 && !hasNext) return null;
     const controls = [];
     if (currentPage > 1) {
       let previous;
-      previous = button('上一页', () => void action(previous, notice, () => changePage(currentPage - 1)), 'secondary', 'arrow-left');
+      previous = button('上一页', () => void action(previous, notice, () => changePage(currentPage - 1, focusPrefix + '-previous')), 'secondary', 'arrow-left');
+      previous.dataset.focusKey = focusPrefix + '-previous';
       controls.push(previous);
     }
     controls.push(node('span', { class: 'hint' }, '第 ' + currentPage + ' 页'));
     if (hasNext) {
       let next;
-      next = button('下一页', () => void action(next, notice, () => changePage(currentPage + 1)), 'secondary', 'arrow-right', true);
+      next = button('下一页', () => void action(next, notice, () => changePage(currentPage + 1, focusPrefix + '-next')), 'secondary', 'arrow-right', true);
+      next.dataset.focusKey = focusPrefix + '-next';
       controls.push(next);
     }
     return row(controls);
@@ -924,13 +793,18 @@ async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
   root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, node('strong', {}, '登录邮箱'), ' · ' + account.email), logout), notice),
     section(node('h2', {}, '我参与过的投票'),
       participated.length ? participatedItems : node('p', {}, '你参与过的投票会显示在这里。'),
-      pagination(history.participatedPage, participatedHasNext, page => accountPage({ questionsPage: history.questionsPage, participatedPage: page })),
+      pagination(history.participatedPage, participatedHasNext, (page, nextFocusKey) => accountPage({ questionsPage: history.questionsPage, participatedPage: page, focusKey: nextFocusKey }), 'participated-page'),
       row(link('去看看大家在选什么', '/', 'arrow-right', true))),
     section(node('h2', {}, '我的问题足迹'),
       node('p', { class: 'hint' }, '账号里的题目可直接管理。当前浏览器发起但尚未加入账号的旧题，请用原管理链接管理或认领。'),
       polls.length ? questionItems : node('p', {}, '你发起的问题会显示在这里。登录后发布的问题，以及当前浏览器里发起的问题都会收录。'),
-      pagination(history.questionsPage, questionsHasNext, page => accountPage({ questionsPage: page, participatedPage: history.participatedPage })),
+      pagination(history.questionsPage, questionsHasNext, (page, nextFocusKey) => accountPage({ questionsPage: page, participatedPage: history.participatedPage, focusKey: nextFocusKey }), 'questions-page'),
       row(link('发个问题', '/new'))));
+  if (focusKey) {
+    const target = [...root.querySelectorAll('[data-focus-key]')].find(element => element.dataset.focusKey === focusKey) ||
+      root.querySelector('.page-title');
+    target?.focus({ preventScroll: true });
+  }
 }
 
 function operations() {
@@ -980,7 +854,7 @@ try {
     node('p', {}, '发题时可以选择把问题放到首页，让首页访客也能打开。需要撤下时，用管理链接操作。'),
     node('p', {}, '如果发现隐私或内容问题，可以在题目页选择「举报这道题」。')));
   else if (route === 's') throw new Error('这个分享链接已经失效了。');
-  else await homePage();
+  else await homePage({ root, api, heading });
 } catch (error) {
   const message = error.status === 404 && (route === 'p' || manager) ? '这道题暂时打不开。' :
     error.status && error.status < 500 || !error.status && error.name === 'Error'

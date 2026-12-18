@@ -80,7 +80,7 @@ p { line-height: 1.65; }
 .btn-outline-success:hover, .btn-outline-success:focus { border-color: var(--green); background: var(--soft); color: var(--green); }
 .btn-outline-danger { border-color: #dfbdb4; background: #fff4ef; color: var(--danger); }
 .btn-outline-danger:hover, .btn-outline-danger:focus { border-color: var(--danger); background: #fbe6df; color: var(--danger); }
-.btn-sm { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+.btn-sm { min-height: 44px; padding: 6px 10px; font-size: 13px; }
 .icon-action { gap: 7px; }
 .icon-text { gap: 7px; }
 .ui-icon { display: block; width: 16px; height: 16px; }
@@ -96,6 +96,8 @@ p { line-height: 1.65; }
   font: inherit;
 }
 .form-control:focus, .form-select:focus { border-color: var(--focus); box-shadow: 0 0 0 .2rem #36664e33; }
+.form-control[aria-invalid="true"], .form-select[aria-invalid="true"] { border-color: var(--danger); }
+.invalid-feedback { color: var(--danger); font-size: 14px; }
 input[type=file].form-control { font-size: 13px; }
 textarea.form-control { resize: vertical; }
 .form-check-input { width: 20px; height: 20px; margin-top: 0; border-color: var(--line); accent-color: var(--green); }
@@ -113,7 +115,7 @@ textarea.form-control { resize: vertical; }
 .account-email { overflow-wrap: anywhere; }
 .account-polls .list-group-item { min-width: 0; border-color: var(--line); background: transparent; overflow-wrap: anywhere; }
 .account-poll-info { min-width: 0; }
-.account-poll-info a { display: inline-block; min-height: 40px; padding-block: 8px; font-weight: 650; overflow-wrap: anywhere; }
+.account-poll-info a { display: inline-block; min-height: 44px; padding-block: 10px; font-weight: 650; overflow-wrap: anywhere; }
 .account-polls .badge { white-space: nowrap; }
 
 .ranking-filters .btn[aria-pressed="true"] { border-color: var(--green); background: var(--soft); color: var(--green); }
