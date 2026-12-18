@@ -215,7 +215,7 @@ dialog::backdrop { background: #192a2488; }
   color: var(--card);
   overflow: hidden;
 }
-.home-hero h1 { font-size: clamp(36px, 6.5vw, 56px); }
+.home-hero h1 { font-size: clamp(30px, 5.2vw, 46px); }
 .home-hero .lede { color: var(--soft); font-size: clamp(16px, 2.3vw, 20px); }
 .home-hero .row { margin-top: 20px; }
 .home-hero .button { background: var(--accent); color: var(--ink); }
