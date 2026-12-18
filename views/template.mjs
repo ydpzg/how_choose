@@ -6,6 +6,7 @@ export default `<!doctype html>
   <meta name="theme-color" content="#F5F1E8">
   <!-- metadata -->
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>

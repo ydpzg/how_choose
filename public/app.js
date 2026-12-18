@@ -662,27 +662,28 @@ async function renderPoll() {
       node('span', { class: 'pill author-name' }, data.authorName))),
     ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
-    parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'reasons' }, data.reasons.map(item => {
+    parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'list-group list-group-flush reasons' }, data.reasons.map(item => {
       const remove = button('删除这条理由', () => action(remove, notice, async () => {
         await api(pollPath + '/votes/' + item.id + '/reason', { method: 'DELETE' });
         await renderPoll();
-      }), 'secondary', 'trash');
+      }), 'btn btn-sm btn-outline-secondary', 'trash');
       const label = data.options.find(option => option.id === item.choice)?.label;
       const react = (value, name, count, symbol) => {
         const control = button(name + ' ' + count, () => action(control, notice, async () => {
           await api(pollPath + '/votes/' + item.id + '/reaction', { method: 'POST', body: { value: item.myReaction === value ? 0 : value } });
           await renderPoll();
-        }), 'secondary', symbol);
+        }), 'btn btn-sm btn-outline-success', symbol);
         control.setAttribute('aria-pressed', String(item.myReaction === value));
         control.setAttribute('aria-label', name + '这条理由，' + count + ' 人');
         return control;
       };
-      return node('li', { class: 'reason-item' },
-        node('div', { class: 'reason-content' },
-          node('div', { class: 'reason-heading' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
-          node('p', { class: 'reason-text' }, item.reason)),
-        node('div', { class: 'reason-actions' },
-          react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove));
+      return node('li', { class: 'list-group-item reason-item' },
+        node('div', { class: 'row g-3 align-items-start' },
+          node('div', { class: 'col-12 col-sm-8 reason-content' },
+            node('div', { class: 'd-flex align-items-center gap-2 flex-wrap' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
+            node('p', { class: 'mt-1' }, item.reason)),
+          node('div', { class: 'col-12 col-sm-4 d-flex justify-content-end align-items-start flex-wrap gap-2 reason-actions' },
+            react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove)));
     }))));
   }
   let relatedPolls;

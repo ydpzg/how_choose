@@ -184,15 +184,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .author-line { display: flex; align-items: center; gap: 8px; margin: 0; }
 .author-label { color: var(--muted); font-size: 14px; }
 .author-name { font-weight: 700; }
-.reasons { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.reasons li { border-top: 1px solid var(--line); padding-top: 12px; overflow-wrap: anywhere; }
-.reason-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 20px; }
+.reasons { padding: 0; margin: 0; }
+.reasons .reason-item { color: var(--ink); background: transparent; border-color: var(--line); padding: 12px 0; overflow-wrap: anywhere; }
 .reason-content { min-width: 0; }
-.reason-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.reason-text { margin-top: 6px; }
 .reason-author { font-size: 12px; }
-.reason-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; }
-.reason-actions button { min-height: 38px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+.reason-actions button { min-height: 44px; font-size: 13px; white-space: nowrap; }
 .reason-actions button[aria-pressed="true"] { background: var(--soft); border-color: var(--green); color: var(--green); }
 .link-row { border-top: 1px solid var(--line); padding-top: 12px; }
 .link-row input { flex: 1 1 180px; }
@@ -329,8 +325,6 @@ progress::-moz-progress-bar { background: var(--green); border-radius: 999px; }
   .home-hero .button { width: 100%; }
   .home-content { grid-template-columns: 1fr; gap: 0; }
   .section, .form-block { border-radius: 16px; }
-  .reason-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .reason-actions { justify-content: flex-end; }
 }
 @media (min-width: 640px) {
   .submit-row { justify-items: start; }

@@ -14,5 +14,8 @@
   "engines": {
     "node": "22.x"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "bootstrap": "5.3.9"
+  }
 }
