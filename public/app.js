@@ -31,7 +31,7 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 function icon(name) {
   const svg = document.createElementNS(svgNamespace, 'svg');
   for (const [attribute, value] of Object.entries({
-    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
+    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: name === 'crown' ? 'currentColor' : 'none',
     stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     'aria-hidden': 'true', focusable: 'false'
   })) svg.setAttribute(attribute, value);
