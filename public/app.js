@@ -27,10 +27,39 @@ function node(tag, attributes = {}, ...children) {
   element.append(...children.flat().filter(child => child !== undefined && child !== null && child !== false));
   return element;
 }
+const svgNamespace = 'http://www.w3.org/2000/svg';
+function icon(name) {
+  const svg = document.createElementNS(svgNamespace, 'svg');
+  for (const [attribute, value] of Object.entries({
+    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'aria-hidden': 'true', focusable: 'false'
+  })) svg.setAttribute(attribute, value);
+  const use = document.createElementNS(svgNamespace, 'use');
+  use.setAttribute('href', '/icons/ui.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+
+function actionLabel(label, symbol, iconAfter = false) {
+  const text = node('span', { class: 'action-label' }, label);
+  if (!symbol) return [text];
+  return iconAfter ? [text, icon(symbol)] : [icon(symbol), text];
+}
+
+function setActionLabel(control, label, symbol) {
+  control.classList.add('icon-action');
+  control.replaceChildren(...actionLabel(label, symbol));
+}
+
 const heading = (title, sub) => node('div', {}, node('h1', {}, title), sub && node('p', { class: 'lede' }, sub));
 const section = (...children) => node('section', { class: 'section stack' }, children);
-const button = (label, click, css) => node('button', { type: 'button', onclick: click, class: css }, label);
-const link = (label, href) => node('a', { class: 'button', href }, label);
+const button = (label, click, css, symbol, iconAfter) => node('button', {
+  type: 'button', onclick: click, class: [css, symbol && 'icon-action'].filter(Boolean).join(' ')
+}, symbol ? actionLabel(label, symbol, iconAfter) : label);
+const link = (label, href, symbol = href === '/new' ? 'plus' : null, iconAfter) => node('a', {
+  class: symbol ? 'button icon-action' : 'button', href
+}, symbol ? actionLabel(label, symbol, iconAfter) : label);
 const status = () => node('p', { class: 'status', role: 'status' });
 const field = (label, control) => node('label', { class: 'field' }, node('span', {}, label), control);
 const row = (...children) => node('div', { class: 'row' }, children);
@@ -55,11 +84,14 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
 }
 
 const accountEntry = document.querySelector('#account-entry');
+const headerAction = document.querySelector('.header-action');
+setActionLabel(accountEntry, accountEntry.textContent, 'user');
+setActionLabel(headerAction, headerAction.textContent, 'plus');
 let accountEntryVersion = 0;
 function showAccountEntry(signedIn, email) {
   accountEntryVersion++;
   const label = signedIn ? email || '我的账号' : '登录';
-  accountEntry.textContent = label;
+  setActionLabel(accountEntry, label, 'user');
   accountEntry.classList.toggle('has-email', Boolean(signedIn && email));
   if (signedIn && email) {
     accountEntry.title = email;
@@ -102,7 +134,7 @@ function copyField(label, path, track) {
       input.select();
       notice.textContent = '可以选中链接，手动复制。';
     }
-  }, 'secondary');
+  }, 'secondary', 'copy');
   return node('div', { class: 'link-row' }, node('strong', {}, label), row(input, copy), notice);
 }
 
@@ -132,7 +164,7 @@ function starterCarousel() {
   let timer;
   const question = node('h3', { class: 'starter-question' });
   const options = node('ul', { class: 'starter-options' });
-  const useExample = link('用这个例子', '/new');
+  const useExample = link('用这个例子', '/new', 'arrow-right', true);
   const slide = node('div', { class: 'starter-slide stack' }, question, options, useExample);
 
   function render() {
@@ -156,7 +188,7 @@ function starterCarousel() {
   }
 
   function updateToggle() {
-    toggle.textContent = paused ? '继续切换' : '暂停切换';
+    setActionLabel(toggle, paused ? '继续切换' : '暂停切换', paused ? 'play' : 'pause');
   }
 
   function manualStep(direction) {
@@ -170,7 +202,7 @@ function starterCarousel() {
     paused = !paused;
     updateToggle();
     schedule();
-  }, 'secondary');
+  }, 'secondary', 'pause');
   useExample.addEventListener('focus', () => {
     paused = true;
     updateToggle();
@@ -188,13 +220,13 @@ function starterCarousel() {
   updateToggle();
   schedule();
   return node('section', { class: 'section stack starter-panel' }, node('h2', {}, '不知道怎么问？试试这些'), slide,
-    row(button('上一个', () => manualStep(-1), 'secondary'),
-      button('下一个', () => manualStep(1), 'secondary'), toggle));
+    row(button('上一个', () => manualStep(-1), 'secondary', 'arrow-left'),
+      button('下一个', () => manualStep(1), 'secondary', 'arrow-right', true), toggle));
 }
 
 async function homePage() {
   const list = node('div', { 'aria-live': 'polite' }, '正在找大家公开的问题…');
-  const kinds = [['popular', '热门'], ['discussed', '理由最多'], ['latest', '最新']];
+  const kinds = [['popular', '热门', 'trend'], ['discussed', '理由最多', 'message'], ['latest', '最新', 'clock']];
   let selected = 'popular';
   let rankings;
   function renderRankings() {
@@ -210,15 +242,13 @@ async function homePage() {
         node('span', { class: 'rank-title' }, entry.question),
         entry.closed && node('span', { class: 'pill' }, '投票已结束'),
         node('span', { class: 'rank-action' },
-          node('span', { class: 'rank-action-icon', 'aria-hidden': true }, entry.closed ? '📊' : '🗳️'),
-          entry.closed ? '看结果' : '去投票'),
-        node('span', { class: 'rank-arrow', 'aria-hidden': true }, '↗'))))));
+          icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票'))))));
   }
-  const filters = new Map(kinds.map(([kind, label]) => [kind, button(label, () => {
+  const filters = new Map(kinds.map(([kind, label, symbol]) => [kind, button(label, () => {
     selected = kind;
     for (const [key, control] of filters) control.setAttribute('aria-pressed', String(key === selected));
     renderRankings();
-  }, 'secondary')]));
+  }, 'secondary', symbol)]));
   for (const [kind, control] of filters) control.setAttribute('aria-pressed', String(kind === selected));
   root.replaceChildren(
     node('div', { class: 'home-hero' },
@@ -321,7 +351,7 @@ function createPage() {
     });
     add.hidden = slots.length === 4;
   }
-  const add = button('加一个选项', () => addSlot(), 'secondary');
+  const add = button('加一个选项', () => addSlot(), 'secondary', 'plus');
   function addSlot() {
     const slot = {};
     slot.placeholder = node('div', { class: 'placeholder', 'aria-hidden': true });
@@ -369,13 +399,13 @@ function createPage() {
       node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
     node('div', { class: 'form-block stack' },
       node('div', {}, field('你的昵称（选填）', authorName), authorHint),
-      node('div', {}, node('label', { class: 'row check-label' }, publicListing, '在首页展示'), publicHint)));
+      node('div', {}, node('label', { class: 'row check-label' }, publicListing, node('span', { class: 'icon-text' }, icon('globe'), '在首页展示')), publicHint)));
   const recovery = node('p', { class: 'hint', role: 'status', hidden: true });
   function showRecovery() {
     fields.disabled = Boolean(attempt);
     recovery.hidden = !attempt;
     if (attempt) recovery.textContent = '刚才没能确认「' + attempt.body.question + '」有没有发出去。请重试，确认后就能拿到链接。';
-    publish.textContent = attempt ? '重试这道题' : '发布问题';
+    setActionLabel(publish, attempt ? '重试这道题' : '发布问题', 'check');
   }
   showRecovery();
   const form = node('form', { onsubmit: async event => {
@@ -453,7 +483,7 @@ function reportControl() {
     });
   } }, node('h2', {}, '举报这道题'), field('发生了什么？', reason), submit, notice);
   const dialog = node('dialog', {}, form, button('关闭', () => dialog.close(), 'secondary'));
-  return row(button('举报这道题', () => dialog.showModal(), 'secondary'), dialog);
+  return row(button('举报这道题', () => dialog.showModal(), 'secondary', 'flag'), dialog);
 }
 
 const channels = { wechat: '微信', generic: '普通分享', unknown: '来源不明' };
@@ -461,7 +491,7 @@ function sharePanel(data, notice, refresh) {
   const generate = button('生成微信分享链接', () => action(generate, notice, async () => {
     await api(pollPath + '/share-links', { method: 'POST', body: { channel: 'wechat' } });
     await refresh();
-  }));
+  }), null, 'link');
   const nodes = [node('h2', {}, '分享投票链接'), row(generate), copyField('投票链接', '/p/' + id)];
   for (const share of data.shares.filter(item => !item.revoked)) {
     const revoke = button('停用这个链接', () => {
@@ -572,7 +602,8 @@ async function renderPoll() {
   const reason = node('textarea', { rows: 2 });
   const canVote = data.total === undefined;
   const canClose = manager && !data.closed;
-  const submit = node('button', { type: 'submit' }, canClose ? '公布我的选择' : '投这一票');
+  const submit = node('button', { type: 'submit', class: 'icon-action' },
+    actionLabel(canClose ? '公布我的选择' : '投这一票', 'check'));
   const form = node('form', { class: 'section stack poll-form', onsubmit: event => {
     event.preventDefault();
     const choice = new FormData(form).get('choice');
@@ -613,7 +644,7 @@ async function renderPoll() {
         await api(pollPath, { method: 'DELETE' });
         root.replaceChildren(heading('这道题已删除'), section(link('发个问题', '/new')));
       });
-    }, 'danger');
+    }, 'danger', 'trash');
     if (data.claimable) {
       const accountNotice = status();
       let control;
@@ -621,18 +652,18 @@ async function renderPoll() {
         control = button('加进我的题目', () => action(control, accountNotice, async () => {
           await api(pollPath + '/claim', { method: 'POST' });
           await renderPoll();
-        }), 'secondary');
+        }), 'secondary', 'save');
       } else {
         const dialog = node('dialog', {}, node('h2', {}, '邮箱登录'), emailLogin(async () => {
           dialog.close();
           await renderPoll();
         }), button('关闭', () => dialog.close(), 'secondary'));
-        control = row(button('登录后绑定', () => dialog.showModal(), 'secondary'), dialog);
+        control = row(button('登录后绑定', () => dialog.showModal(), 'secondary', 'user'), dialog);
       }
       parts.push(section(node('h2', {}, '跨设备管理'),
         node('p', {}, '把这道题加进账号，换个设备也能管理。原管理链接仍然有效。'), row(control), accountNotice));
     } else if (data.accountOwned) {
-      parts.push(section(node('p', {}, '这道题已保存到你的账号。'), row(link('我的题目', '/account'))));
+      parts.push(section(node('p', {}, '这道题已保存到你的账号。'), row(link('我的题目', '/account', 'user'))));
     }
     if (data.publicListing) {
       const listingNotice = status();
@@ -668,7 +699,7 @@ function emailLogin(onSignedIn) {
         code.disabled = false;
         login.hidden = false;
         changeEmail.hidden = false;
-        send.textContent = '重新发送登录邮件';
+        setActionLabel(send, '重新发送登录邮件', 'mail');
         delivery.textContent = '请查收登录邮件。如果收到验证码，在这里输入。如果收到登录链接，请用当前浏览器打开。';
         code.focus();
       } finally {
@@ -676,7 +707,7 @@ function emailLogin(onSignedIn) {
         changeEmail.disabled = false;
       }
     });
-  }, 'secondary');
+  }, 'secondary', 'mail');
   const changeEmail = button('换个邮箱', () => {
     email.readOnly = false;
     code.value = '';
@@ -684,7 +715,7 @@ function emailLogin(onSignedIn) {
     codeField.hidden = true;
     login.hidden = true;
     changeEmail.hidden = true;
-    send.textContent = '发送登录邮件';
+    setActionLabel(send, '发送登录邮件', 'mail');
     delivery.textContent = '';
     notice.textContent = '';
     email.focus();
@@ -740,7 +771,7 @@ async function accountPage() {
     await api('/api/auth/logout', { method: 'POST' });
     showAccountEntry(false);
     await accountPage();
-  }), 'secondary');
+  }), 'secondary', 'logout');
   const items = node('ul', { class: 'account-polls' }, polls.map(item => node('li', {},
     node('a', { href: '/manage/' + encodeURIComponent(item.id) }, item.question),
     node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'))));
