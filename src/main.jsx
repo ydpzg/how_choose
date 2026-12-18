@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChartNoAxesColumnIncreasing, ChevronRight, Clock3,
-  Crown, Flag, Globe2, Link2, LogOut, Mail, MessageCircle, Pause, Play,
+  Crown, Flag, Globe2, Link2, LogOut, Mail, MessageCircle, MoreHorizontal, Pause, Play,
   Plus, Save, Share2, ThumbsDown, ThumbsUp, Trash2, TrendingUp, UserRound, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -347,7 +347,7 @@ function PollPage() {
   const bestCount = hasResults ? Math.max(...data.options.map(option => option.count || 0)) : 0;
   const leadingOptions = hasResults ? data.options.filter(option => option.count === bestCount) : [];
   return <AppFrame narrow>
-    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} />
+    <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /><QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>
       {hasResults && <div className="current-leader"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div>}
       {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
     {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
@@ -438,6 +438,20 @@ function RelatedPolls({ selected, onChange, loader }) {
   useEffect(() => { let active = true; setEntries(null); loader().then(value => { if (active) { setEntries(value); setError(''); } }).catch(() => { if (active) setError('暂时无法读取其他题目。'); }); return () => { active = false; }; }, [loader, selected]);
   return <div className="stack"><RankingTabs selected={selected} onChange={onChange} />{error ? <Notice>{error}</Notice> : !entries ? <p className="hint">正在加载榜单…</p> : <RankingList entries={entries} empty="这个榜单暂时没有其他题目，换个榜单看看。" />}</div>;
 }
+function QuestionActions({ data, refresh, setNotice }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function react(value) {
+    setBusy(true); setNotice('');
+    try { await api(pollPath + '/reaction', { method: 'POST', body: { value: data.questionReaction === value ? 0 : value } }); await refresh(); }
+    catch (cause) { setNotice(cause.message || '操作暂时未能完成。'); }
+    finally { setBusy(false); }
+  }
+  return <div className="question-menu"><Button type="button" variant="secondary" size="icon" aria-label="更多问题操作" aria-expanded={open} onClick={() => setOpen(value => !value)}><MoreHorizontal /></Button>
+    {open && <div className="question-menu-popover" aria-label="问题操作"><Button type="button" size="sm" variant={data.questionReaction === 1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === 1} disabled={busy} onClick={() => react(1)}><ThumbsUp />点赞 <span>{data.questionLikes}</span></Button>
+      <Button type="button" size="sm" variant={data.questionReaction === -1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === -1} disabled={busy} onClick={() => react(-1)}><ThumbsDown />踩 <span>{data.questionDislikes}</span></Button><ReportControl /></div>}
+  </div>;
+}
 function ReportControl() {
   const ref = useRef(null);
   const [reason, setReason] = useState('');
@@ -448,7 +462,7 @@ function ReportControl() {
     try { const receipt = await api(pollPath + '/reports', { method: 'POST', body: { reason } }); setDone(true); setNotice('收到你的举报了。编号 ' + receipt.id + '。'); }
     catch (cause) { setNotice(cause.message); }
   }
-  return <><Button type="button" variant="secondary" onClick={() => ref.current?.showModal()}><Flag />举报这道题</Button>
+  return <><Button type="button" size="sm" variant="secondary" onClick={() => ref.current?.showModal()}><Flag />投诉</Button>
     <dialog ref={ref} className="dialog-shell" aria-labelledby="report-dialog-title"><form onSubmit={submit} className="stack">
       <div className="flex items-start justify-between gap-3"><h2 id="report-dialog-title">举报这道题</h2><Button type="button" variant="ghost" size="icon" aria-label="关闭" onClick={() => ref.current?.close()}><X /></Button></div>
       {done ? <Notice tone="muted">{notice}</Notice> : <><div className="stack gap-2"><Label htmlFor="report-reason">发生了什么？</Label><Textarea id="report-reason" maxLength={200} rows={3} required value={reason} onChange={event => setReason(event.target.value)} /></div><Button type="submit"><Flag />发送举报</Button><Notice>{notice}</Notice></>}

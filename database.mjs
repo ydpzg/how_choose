@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS reason_reactions (
   created INTEGER, PRIMARY KEY(vote, person)
 );
 CREATE INDEX IF NOT EXISTS reason_reactions_vote ON reason_reactions(vote, value);
+CREATE TABLE IF NOT EXISTS poll_reactions (
+  poll TEXT REFERENCES polls(id) ON DELETE CASCADE, person TEXT NOT NULL,
+  value INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(poll, person)
+);
+CREATE INDEX IF NOT EXISTS poll_reactions_poll ON poll_reactions(poll, value);
 CREATE TABLE IF NOT EXISTS question_feedback (
   id TEXT PRIMARY KEY, poll TEXT REFERENCES polls(id) ON DELETE CASCADE, person TEXT NOT NULL,
   message TEXT NOT NULL, author_name TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL,
@@ -150,7 +155,7 @@ export async function openDatabase(file, connectionString) {
     await client.query('CREATE INDEX IF NOT EXISTS polls_public ON polls(created, id) WHERE public_listing = 1');
     await client.query('CREATE INDEX IF NOT EXISTS votes_account ON votes(account_id, created) WHERE account_id IS NOT NULL');
     await client.query('CREATE INDEX IF NOT EXISTS votes_person ON votes(person, created)');
-    for (const table of ['polls', 'images', 'shares', 'votes', 'events', 'reports', 'analyses', 'limits', 'account_sessions', 'account_login_attempts', 'question_feedback', 'question_feedback_reactions']) {
+    for (const table of ['polls', 'images', 'shares', 'votes', 'events', 'reports', 'analyses', 'limits', 'account_sessions', 'account_login_attempts', 'poll_reactions', 'question_feedback', 'question_feedback_reactions']) {
       await client.query('ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY');
     }
   });

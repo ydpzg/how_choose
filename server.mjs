@@ -272,6 +272,13 @@ app.get('/api/polls/:id', async (req, res) => {
   const options = (await all('SELECT id, label, data IS NOT NULL AS "hasImage" FROM images WHERE poll=? ORDER BY position', row.id))
     .map(option => ({ ...option, hasImage: Boolean(option.hasImage) }));
   const data = { id: row.id, question: row.question, authorName: row.author_name, closed: row.closed, final: row.final, expires: row.expires, options, vote, aiEnabled };
+  const reactionCounts = await get(`SELECT
+    SUM(CASE WHEN value=1 THEN 1 ELSE 0 END) AS likes,
+    SUM(CASE WHEN value=-1 THEN 1 ELSE 0 END) AS dislikes
+    FROM poll_reactions WHERE poll=?`, row.id);
+  data.questionLikes = reactionCounts.likes || 0;
+  data.questionDislikes = reactionCounts.dislikes || 0;
+  data.questionReaction = (await get('SELECT value FROM poll_reactions WHERE poll=? AND person=?', row.id, req.person))?.value || 0;
   if (visible) {
     const counts = await all('SELECT choice, count(*) AS n FROM votes WHERE poll=? GROUP BY choice', row.id);
     data.total = counts.reduce((total, choice) => total + choice.n, 0);
@@ -351,6 +358,21 @@ app.post('/api/polls/:id/votes', async (req, res) => {
     return { id, choice };
   });
   res.json(vote);
+});
+app.post('/api/polls/:id/reaction', async (req, res) => {
+  const value = req.body?.value;
+  if (![1, -1, 0].includes(value)) fail(400, '请选择赞、踩或取消评价。');
+  await atomic(async () => {
+    const row = await poll(req.params.id);
+    if (value === 0) {
+      await run('DELETE FROM poll_reactions WHERE poll=? AND person=?', row.id, req.person);
+    } else {
+      await run(`INSERT INTO poll_reactions (poll, person, value, created) VALUES (?, ?, ?, ?)
+        ON CONFLICT (poll, person) DO UPDATE SET value=excluded.value, created=excluded.created`,
+      row.id, req.person, value, Date.now());
+    }
+  });
+  res.sendStatus(204);
 });
 app.post('/api/polls/:id/claim', async (req, res) => {
   if (!req.account) fail(401, '请先登录，再把题目加进你的账号。');
