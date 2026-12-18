@@ -54,6 +54,14 @@ function field(value, max, label, required = false) {
   if ((required && !result) || [...result].length > max) fail(400, label + '须为' + (required ? ' 1–' : ' 0–') + max + ' 字');
   return result;
 }
+function maskedAccountName(email) {
+  const localPart = typeof email === 'string' ? email.split('@')[0] : '';
+  const characters = [...localPart];
+  if (!characters.length) return '';
+  if (characters.length === 1) return '*';
+  if (characters.length === 2) return characters[0] + '*';
+  return characters[0] + '**' + characters.at(-1);
+}
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -267,8 +275,17 @@ app.get('/api/polls/:id', async (req, res) => {
       option.count = counts.find(count => count.choice === option.id)?.n || 0;
       option.percent = data.total ? Math.round(option.count * 100 / data.total) : 0;
     }
-    data.reasons = (await all("SELECT id, choice, reason, person FROM votes WHERE poll=? AND reason<>'' ORDER BY created", row.id))
-      .map(({ person, ...reason }) => ({ ...reason, removable: manager || person === req.person }));
+    data.reasons = (await all(`
+      SELECT v.id, v.choice, v.reason, v.author_name,
+        (SELECT count(*) FROM reason_reactions r WHERE r.vote=v.id AND r.value=1) AS likes,
+        (SELECT count(*) FROM reason_reactions r WHERE r.vote=v.id AND r.value=-1) AS dislikes,
+        (SELECT value FROM reason_reactions r WHERE r.vote=v.id AND r.person=?) AS my_reaction,
+        v.person
+      FROM votes v WHERE v.poll=? AND v.reason<>'' ORDER BY v.created
+    `, req.person, row.id)).map(({ person, author_name, my_reaction, ...reason }) => ({
+      ...reason, authorName: author_name || null, myReaction: my_reaction ?? 0,
+      removable: manager || person === req.person
+    }));
   }
   if (manager && aiEnabled) {
     const analyses = await all('SELECT kind, version, result FROM analyses WHERE poll=?', row.id);
@@ -314,7 +331,8 @@ app.post('/api/polls/:id/votes', async (req, res) => {
     const message = field(reason, 120, '理由');
     const source = await shareFor(row, share);
     const id = random();
-    await run('INSERT INTO votes VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, row.id, req.person, choice, message, source?.id || null, req.environment, Date.now());
+    await run('INSERT INTO votes (id, poll, person, choice, reason, share, environment, created, author_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, row.id, req.person, choice, message, source?.id || null, req.environment, Date.now(), maskedAccountName(req.account?.email));
     return { id, choice };
   });
   res.json(vote);
@@ -365,6 +383,25 @@ app.delete('/api/polls/:id/votes/:vote/reason', async (req, res) => {
     if (vote.person !== req.person) manage(req, row);
     await run("UPDATE votes SET reason='' WHERE id=?", req.params.vote);
     await run("DELETE FROM analyses WHERE poll=? AND kind='feedback'", row.id);
+  });
+  res.sendStatus(204);
+});
+app.post('/api/polls/:id/votes/:vote/reaction', async (req, res) => {
+  const value = req.body?.value;
+  if (![1, -1, 0].includes(value)) fail(400, '请选择赞成、反对或取消评价。');
+  await atomic(async () => {
+    const row = await poll(req.params.id);
+    const visible = row.closed || authorized(req, row) || await get('SELECT 1 FROM votes WHERE poll=? AND person=?', row.id, req.person);
+    if (!visible) fail(403, '投票后即可评价这条理由。');
+    const reason = await get("SELECT id FROM votes WHERE poll=? AND id=? AND reason<>''", row.id, req.params.vote);
+    if (!reason) fail(404, '这条理由已不可用。');
+    if (value === 0) {
+      await run('DELETE FROM reason_reactions WHERE vote=? AND person=?', reason.id, req.person);
+    } else {
+      await run(`INSERT INTO reason_reactions (vote, person, value, created) VALUES (?, ?, ?, ?)
+        ON CONFLICT (vote, person) DO UPDATE SET value=excluded.value, created=excluded.created`,
+      reason.id, req.person, value, Date.now());
+    }
   });
   res.sendStatus(204);
 });

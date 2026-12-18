@@ -635,7 +635,20 @@ async function renderPoll() {
         await renderPoll();
       }), 'secondary');
       const label = data.options.find(option => option.id === item.choice)?.label;
-      return node('li', {}, node('strong', {}, label), node('p', {}, item.reason), item.removable && remove);
+      const react = (value, name, count, symbol) => {
+        const control = button(name + ' ' + count, () => action(control, notice, async () => {
+          await api(pollPath + '/votes/' + item.id + '/reaction', { method: 'POST', body: { value: item.myReaction === value ? 0 : value } });
+          await renderPoll();
+        }), 'secondary', symbol);
+        control.setAttribute('aria-pressed', String(item.myReaction === value));
+        control.setAttribute('aria-label', name + '这条理由，' + count + ' 人');
+        return control;
+      };
+      return node('li', {},
+        node('div', { class: 'reason-heading' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
+        node('p', {}, item.reason),
+        node('div', { class: 'reason-actions' },
+          react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove));
     }))));
   }
   if (manager) {
