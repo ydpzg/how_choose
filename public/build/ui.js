@@ -13141,7 +13141,7 @@ function ou() {
 													t.label,
 													o && /* @__PURE__ */ I.jsx(so, {
 														variant: "citrus",
-														children: "目前答案"
+														children: "目前领先"
 													}),
 													r && /* @__PURE__ */ I.jsx(so, {
 														variant: "secondary",
