@@ -331,8 +331,8 @@ app.post('/api/polls/:id/votes', async (req, res) => {
     const message = field(reason, 120, '理由');
     const source = await shareFor(row, share);
     const id = random();
-    await run('INSERT INTO votes (id, poll, person, choice, reason, share, environment, created, author_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id, row.id, req.person, choice, message, source?.id || null, req.environment, Date.now(), maskedAccountName(req.account?.email));
+    await run('INSERT INTO votes (id, poll, person, choice, reason, share, environment, created, author_name, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, row.id, req.person, choice, message, source?.id || null, req.environment, Date.now(), maskedAccountName(req.account?.email), req.account?.account_id || null);
     return { id, choice };
   });
   res.json(vote);

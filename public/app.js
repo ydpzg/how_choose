@@ -855,19 +855,30 @@ async function accountPage() {
     root.replaceChildren(pageHeading, section(node('h2', {}, '邮箱登录'), emailLogin(accountPage)));
     return;
   }
-  const { polls } = await api('/api/account/polls');
+  const { polls, participated } = await api('/api/account/polls');
   const notice = status();
   const logout = button('退出登录', () => action(logout, notice, async () => {
     await api('/api/auth/logout', { method: 'POST' });
     showAccountEntry(false);
     await accountPage();
   }), 'secondary', 'logout');
-  const items = node('ul', { class: 'account-polls' }, polls.map(item => node('li', {},
-    node('a', { href: '/manage/' + encodeURIComponent(item.id) }, item.question),
-    node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'))));
+  const participatedItems = node('ul', { class: 'account-polls' }, participated.map(item => node('li', {},
+    node('div', { class: 'account-poll-info' },
+      node('a', { href: '/p/' + encodeURIComponent(item.id) }, item.question),
+      node('span', { class: 'hint' }, item.chosen ? '你选了：' + item.chosen : '你的选择已记录')),
+    node('span', { class: 'pill' }, item.closed ? '投票已结束' : '进行中'))));
+  const questionItems = node('ul', { class: 'account-polls' }, polls.map(item => {
+    const accountOwned = Boolean(item.account_owned);
+    return node('li', {},
+      node('a', { href: accountOwned ? '/manage/' + encodeURIComponent(item.id) : '/p/' + encodeURIComponent(item.id) }, item.question),
+      node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'));
+  }));
   root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, node('strong', {}, '登录邮箱'), ' · ' + account.email), logout), notice),
-    section(node('h2', {}, '账号里的题目'),
-      polls.length ? items : node('p', {}, '这里还没有题目。已登录时发布的问题会出现在这里。'),
+    section(node('h2', {}, '我参与过的投票'),
+      participated.length ? participatedItems : node('p', {}, '你参与过的投票会显示在这里。'),
+      row(link('去看看大家在选什么', '/', 'arrow-right', true))),
+    section(node('h2', {}, '我的问题足迹'),
+      polls.length ? questionItems : node('p', {}, '你发起的问题会显示在这里。登录后发布的问题，以及当前浏览器里发起的问题都会收录。'),
       row(link('发个问题', '/new'))));
 }
 

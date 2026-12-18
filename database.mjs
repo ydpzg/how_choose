@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS shares (
 CREATE INDEX IF NOT EXISTS shares_poll ON shares(poll);
 CREATE TABLE IF NOT EXISTS votes (
   id TEXT PRIMARY KEY, poll TEXT REFERENCES polls(id) ON DELETE CASCADE, person TEXT,
-  choice TEXT, reason TEXT, share TEXT, environment TEXT, created INTEGER, author_name TEXT NOT NULL DEFAULT '', UNIQUE(poll, person)
+  choice TEXT, reason TEXT, share TEXT, environment TEXT, created INTEGER, author_name TEXT NOT NULL DEFAULT '', account_id TEXT, UNIQUE(poll, person)
 );
 CREATE TABLE IF NOT EXISTS reason_reactions (
   vote TEXT REFERENCES votes(id) ON DELETE CASCADE, person TEXT, value INTEGER NOT NULL,
@@ -71,8 +71,14 @@ export async function openDatabase(file, connectionString) {
     if (!voteColumns.some(column => column.name === 'author_name')) {
       db.exec("ALTER TABLE votes ADD COLUMN author_name TEXT NOT NULL DEFAULT ''");
     }
+    if (!voteColumns.some(column => column.name === 'account_id')) {
+      db.exec('ALTER TABLE votes ADD COLUMN account_id TEXT');
+    }
     db.exec('CREATE INDEX IF NOT EXISTS polls_account ON polls(account_id, created) WHERE account_id IS NOT NULL');
+    db.exec('CREATE INDEX IF NOT EXISTS polls_owner ON polls(owner, created)');
     db.exec('CREATE INDEX IF NOT EXISTS polls_public ON polls(created, id) WHERE public_listing = 1');
+    db.exec('CREATE INDEX IF NOT EXISTS votes_account ON votes(account_id, created) WHERE account_id IS NOT NULL');
+    db.exec('CREATE INDEX IF NOT EXISTS votes_person ON votes(person, created)');
     let queue = Promise.resolve();
     function serialize(operation) {
       const result = queue.then(operation);
@@ -127,8 +133,12 @@ export async function openDatabase(file, connectionString) {
     await client.query('ALTER TABLE polls ADD COLUMN IF NOT EXISTS public_listing BIGINT NOT NULL DEFAULT 0');
     await client.query('ALTER TABLE polls ADD COLUMN IF NOT EXISTS account_id TEXT');
     await client.query("ALTER TABLE votes ADD COLUMN IF NOT EXISTS author_name TEXT NOT NULL DEFAULT ''");
+    await client.query('ALTER TABLE votes ADD COLUMN IF NOT EXISTS account_id TEXT');
     await client.query('CREATE INDEX IF NOT EXISTS polls_account ON polls(account_id, created) WHERE account_id IS NOT NULL');
+    await client.query('CREATE INDEX IF NOT EXISTS polls_owner ON polls(owner, created)');
     await client.query('CREATE INDEX IF NOT EXISTS polls_public ON polls(created, id) WHERE public_listing = 1');
+    await client.query('CREATE INDEX IF NOT EXISTS votes_account ON votes(account_id, created) WHERE account_id IS NOT NULL');
+    await client.query('CREATE INDEX IF NOT EXISTS votes_person ON votes(person, created)');
     for (const table of ['polls', 'images', 'shares', 'votes', 'events', 'reports', 'analyses', 'limits', 'account_sessions', 'account_login_attempts']) {
       await client.query('ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY');
     }

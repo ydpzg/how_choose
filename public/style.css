@@ -345,5 +345,7 @@ progress::-moz-progress-bar { background: var(--green); border-radius: 999px; }
 .account-email { overflow-wrap: anywhere; min-width: 0; }
 .account-polls { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .account-polls li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.account-poll-info { min-width: 0; }
+.account-poll-info .hint { margin-top: 0; }
 .account-polls a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px; overflow-wrap: anywhere; min-width: 0; }
 .account-polls .pill { flex: none; }
