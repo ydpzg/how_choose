@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChartNoAxesColumnIncreasing, ChevronRight, Clock3,
-  Crown, Flag, Globe2, Link2, LogOut, Mail, MessageCircle, MoreHorizontal, Pause, Play,
+  Crown, Flag, Globe2, Link2, LogOut, Mail, MessageCircle, Pause, Play,
   Plus, Save, Share2, ThumbsDown, ThumbsUp, Trash2, TrendingUp, UserRound, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -349,7 +349,8 @@ function PollPage() {
   return <AppFrame narrow>
     <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /><QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>
       {hasResults && <div className="current-leader"><div className="current-leader-copy"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div><span className="result-stamp" aria-label="投票结果">结果</span></div>}
-      {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
+      {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}
+      <QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>
     {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
     <form ref={formRef} onSubmit={submit} className="panel">
       <Card><CardContent className="stack p-4 sm:p-6">
@@ -411,7 +412,6 @@ function RelatedPolls({ selected, onChange, loader }) {
   return <div className="stack"><RankingTabs selected={selected} onChange={onChange} />{error ? <Notice>{error}</Notice> : !entries ? <p className="hint">正在加载榜单…</p> : <RankingList entries={entries} empty="这个榜单暂时没有其他题目，换个榜单看看。" />}</div>;
 }
 function QuestionActions({ data, refresh, setNotice }) {
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   async function react(value) {
     setBusy(true); setNotice('');
@@ -419,9 +419,8 @@ function QuestionActions({ data, refresh, setNotice }) {
     catch (cause) { setNotice(cause.message || '操作暂时未能完成。'); }
     finally { setBusy(false); }
   }
-  return <div className="question-menu"><Button type="button" variant="secondary" size="icon" aria-label="更多问题操作" aria-expanded={open} onClick={() => setOpen(value => !value)}><MoreHorizontal /></Button>
-    {open && <div className="question-menu-popover" aria-label="问题操作"><Button type="button" size="sm" variant={data.questionReaction === 1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === 1} disabled={busy} onClick={() => react(1)}><ThumbsUp />点赞 <span>{data.questionLikes}</span></Button>
-      <Button type="button" size="sm" variant={data.questionReaction === -1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === -1} disabled={busy} onClick={() => react(-1)}><ThumbsDown />踩 <span>{data.questionDislikes}</span></Button><ReportControl /></div>}
+  return <div className="question-actions" aria-label="问题操作"><Button type="button" size="sm" variant={data.questionReaction === 1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === 1} disabled={busy} onClick={() => react(1)}><ThumbsUp />点赞 <span>{data.questionLikes}</span></Button>
+      <Button type="button" size="sm" variant={data.questionReaction === -1 ? 'default' : 'secondary'} aria-pressed={data.questionReaction === -1} disabled={busy} onClick={() => react(-1)}><ThumbsDown />踩 <span>{data.questionDislikes}</span></Button><ReportControl />
   </div>;
 }
 function ReportControl() {
