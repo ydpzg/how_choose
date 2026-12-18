@@ -878,6 +878,7 @@ async function accountPage() {
       participated.length ? participatedItems : node('p', {}, '你参与过的投票会显示在这里。'),
       row(link('去看看大家在选什么', '/', 'arrow-right', true))),
     section(node('h2', {}, '我的问题足迹'),
+      node('p', { class: 'hint' }, '账号里的题目可直接管理。当前浏览器发起但尚未加入账号的旧题，请用原管理链接管理或认领。'),
       polls.length ? questionItems : node('p', {}, '你发起的问题会显示在这里。登录后发布的问题，以及当前浏览器里发起的问题都会收录。'),
       row(link('发个问题', '/new'))));
 }
