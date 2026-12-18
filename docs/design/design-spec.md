@@ -8,7 +8,7 @@
 
 320–639px 容器左右各留 16px，单列排列。桌面首页最大宽度 1040px，榜单与示例以 3:2 排列。发题、投票和管理内容主区最大 680px。所有交互元素保证至少 44px 高，键盘焦点保留明显描边，减少动态效果时尊重系统设置。
 
-全站页面使用 React 与 Tailwind CSS，界面组件采用 shadcn/ui 的可组合组件模式，并使用 Radix UI 实现复选框、标签等可访问交互。品牌颜色与排版通过 CSS 变量统一定义，布局使用 Tailwind 响应式工具类；Express 页面路由、SEO 元数据和投票 API 保持不变。Vite 构建输出由 Express 从 `public/build/` 提供。
+全站页面使用 React 与 Tailwind CSS，界面组件采用 shadcn/ui 的可组合组件模式，并使用 Radix UI 实现复选框、标签等可访问交互。品牌颜色与排版通过 CSS 变量统一定义，布局使用 Tailwind 响应式工具类；Express 页面路由、SEO 元数据和投票 API 保持不变。Vite 构建输出存放在 `public/build/` 并纳入版本控制，Vercel 从公共目录发布静态资源，本地 Express 也可直接提供这些文件。
 
 ## 页面与交互
 
