@@ -12280,12 +12280,12 @@ function bl({ icon: e, children: t, variant: n = "secondary", ...r }) {
 }
 function xl() {
 	w.useEffect(() => {
-		let e = sl === "p" ? "presence" : "status", t = document.querySelector("#account-entry"), n = () => L("/api/account?view=" + e).then((e) => {
-			t && (t.textContent = e.signedIn ? e.email || "我的信息" : "登录");
+		let e = document.querySelector("#account-entry"), t = () => L("/api/account?view=status").then((t) => {
+			e && (e.textContent = t.signedIn ? t.email || "我的信息" : "登录");
 		}).catch(() => {
-			t && (t.textContent = "登录");
+			e && (e.textContent = "登录");
 		});
-		return n(), window.addEventListener("account-updated", n), () => window.removeEventListener("account-updated", n);
+		return t(), window.addEventListener("account-updated", t), () => window.removeEventListener("account-updated", t);
 	}, []);
 }
 function Sl({ children: e, narrow: t = !1 }) {

@@ -80,9 +80,8 @@ function ActionButton({ icon: Icon, children, variant = 'secondary', ...props })
 }
 function useAccountEntry() {
   useEffect(() => {
-    const view = route === 'p' ? 'presence' : 'status';
     const entry = document.querySelector('#account-entry');
-    const refresh = () => api('/api/account?view=' + view).then(data => {
+    const refresh = () => api('/api/account?view=status').then(data => {
       if (entry) entry.textContent = data.signedIn ? data.email || '我的信息' : '登录';
     }).catch(() => { if (entry) entry.textContent = '登录'; });
     refresh();
