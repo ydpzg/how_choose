@@ -666,7 +666,7 @@ async function renderPoll() {
       const remove = button('删除这条理由', () => action(remove, notice, async () => {
         await api(pollPath + '/votes/' + item.id + '/reason', { method: 'DELETE' });
         await renderPoll();
-      }), 'secondary');
+      }), 'secondary', 'trash');
       const label = data.options.find(option => option.id === item.choice)?.label;
       const react = (value, name, count, symbol) => {
         const control = button(name + ' ' + count, () => action(control, notice, async () => {
@@ -677,9 +677,10 @@ async function renderPoll() {
         control.setAttribute('aria-label', name + '这条理由，' + count + ' 人');
         return control;
       };
-      return node('li', {},
-        node('div', { class: 'reason-heading' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
-        node('p', {}, item.reason),
+      return node('li', { class: 'reason-item' },
+        node('div', { class: 'reason-content' },
+          node('div', { class: 'reason-heading' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
+          node('p', { class: 'reason-text' }, item.reason)),
         node('div', { class: 'reason-actions' },
           react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove));
     }))));
