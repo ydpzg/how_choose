@@ -346,7 +346,7 @@ function PollPage() {
   const leadingOptions = hasResults ? data.options.filter(option => option.count === bestCount) : [];
   return <AppFrame narrow>
     <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} />
-      {hasResults && <div className="current-leader"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前领先</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div>}
+      {hasResults && <div className="current-leader"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div>}
       {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
     {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
     <form ref={formRef} onSubmit={submit} className="panel">
@@ -359,7 +359,7 @@ function PollPage() {
             const leading = hasResults && option.count === bestCount;
             return <label key={option.id} className={cn('option-card block overflow-hidden rounded-2xl border border-border bg-card', selectable && 'cursor-pointer', leading && 'is-leading')}>
               {option.hasImage && <img className="option-image" src={pollPath + '/images/' + option.id} alt={'选项 ' + option.label} />}
-              <span className="stack flex-row items-center gap-3 p-4"><span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-semibold">{selectable && <input type="radio" name="choice" value={option.id} checked={choice === option.id} onChange={() => setChoice(option.id)} required className="size-5 shrink-0 accent-primary" />}{option.label}{leading && <Badge variant="citrus">目前领先</Badge>}{final && <Badge variant="secondary">{manager ? '你最后选了' : '发题人选了这个'}</Badge>}</span></span>
+              <span className="stack flex-row items-center gap-3 p-4"><span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-semibold">{selectable && <input type="radio" name="choice" value={option.id} checked={choice === option.id} onChange={() => setChoice(option.id)} required className="size-5 shrink-0 accent-primary" />}{option.label}{leading && <Badge variant="citrus">目前答案</Badge>}{final && <Badge variant="secondary">{manager ? '你最后选了' : '发题人选了这个'}</Badge>}</span></span>
               {data.total !== undefined && <span className="stack gap-1 px-4 pb-4"><span className="text-sm text-muted-foreground">{option.count} 票 · {option.percent}%</span><Progress value={option.percent} aria-label={option.label + ' 得票比例'} /></span>}
             </label>;
           })}

@@ -13031,7 +13031,7 @@ function iu() {
 								children: [/* @__PURE__ */ I.jsx(ge, {
 									size: 15,
 									"aria-hidden": "true"
-								}), "目前领先"]
+								}), "目前答案"]
 							}),
 							/* @__PURE__ */ I.jsx("strong", { children: te.map((e) => e.label).join("、") }),
 							te.length > 1 && /* @__PURE__ */ I.jsx("span", {
@@ -13126,7 +13126,7 @@ function iu() {
 													t.label,
 													o && /* @__PURE__ */ I.jsx(ao, {
 														variant: "citrus",
-														children: "目前领先"
+														children: "目前答案"
 													}),
 													r && /* @__PURE__ */ I.jsx(ao, {
 														variant: "secondary",
