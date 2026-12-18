@@ -99,6 +99,8 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--backgro
 .hero-option small { font-size: 16px; }
 .home-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); align-items: start; gap: 24px; margin-top: 24px; }
 .panel { margin-top: 20px; }
+.panel-heading-copy { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.panel-header-with-action { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .panel-content { padding: clamp(16px, 3.5vw, 26px); }
 .ranking-row { display: flex; min-height: 54px; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding: 6px 4px; text-decoration: none; }
 .ranking-row:hover .ranking-title { text-decoration: underline; text-underline-offset: 3px; }

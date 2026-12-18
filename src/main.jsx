@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowLeft, ArrowRight, Check, ChartNoAxesColumnIncreasing, ChevronRight, Clock3,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChartNoAxesColumnIncreasing, ChevronRight, Clock3,
   Crown, Flag, Globe2, Link2, LogOut, Mail, MessageCircle, Pause, Play,
   Plus, Save, Share2, ThumbsDown, ThumbsUp, Trash2, TrendingUp, UserRound, X
 } from 'lucide-react';
@@ -68,8 +68,10 @@ function IconButton({ icon: Icon, children, ...props }) {
 function PageTitle({ title, subtitle, className }) {
   return <header className={cn('stack gap-2', className)}><h1 className="page-title" tabIndex={-1}>{title}</h1>{subtitle && <p className="lede">{subtitle}</p>}</header>;
 }
-function Panel({ title, description, children, className }) {
-  return <Card className={cn('panel', className)}><CardHeader className="pb-3"><CardTitle>{title}</CardTitle>{description && <CardDescription>{description}</CardDescription>}</CardHeader><CardContent className="stack">{children}</CardContent></Card>;
+function Panel({ title, description, children, className, action }) {
+  return <Card className={cn('panel', className)}><CardHeader className={cn('pb-3', action && 'panel-header-with-action')}>
+    <div className="panel-heading-copy"><CardTitle>{title}</CardTitle>{description && <CardDescription>{description}</CardDescription>}</div>{action}
+  </CardHeader><CardContent className="stack">{children}</CardContent></Card>;
 }
 function Notice({ children, tone = 'error', role = 'status' }) {
   if (!children) return null;
@@ -371,7 +373,7 @@ function PollPage() {
     </form>
     {data.reasons?.length > 0 && <Reasons data={data} refresh={refresh} setNotice={setNotice} />}
     {manager && <ManagerPanels data={data} refresh={refresh} setNotice={setNotice} dialogRef={dialogRef} />}
-    {!manager && data.total !== undefined && <Panel title="再看看其他人正在纠结什么" description="大家也在帮其他人做选择。"><RelatedPolls selected={tab} onChange={setTab} loader={related} /></Panel>}
+    {!manager && data.total !== undefined && <Panel title="再看看其他人正在纠结什么" description="大家也在帮其他人做选择。" action={<Button asChild variant="secondary" size="icon"><a href="/" aria-label="去首页看完整榜单" title="去首页看完整榜单"><ArrowUpRight /></a></Button>}><RelatedPolls selected={tab} onChange={setTab} loader={related} /></Panel>}
     {!manager && <div className="row-actions panel"><Button asChild variant="secondary"><a href={'/new?from=' + encodeURIComponent(pollId)}><Plus />我也想发个问题</a></Button><ReportControl /></div>}
   </AppFrame>;
 }
@@ -406,7 +408,7 @@ function RelatedPolls({ selected, onChange, loader }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => { let active = true; setEntries(null); loader().then(value => { if (active) { setEntries(value); setError(''); } }).catch(() => { if (active) setError('暂时无法读取其他题目。'); }); return () => { active = false; }; }, [loader, selected]);
-  return <div className="stack"><RankingTabs selected={selected} onChange={onChange} />{error ? <Notice>{error}</Notice> : !entries ? <p className="hint">正在加载榜单…</p> : <RankingList entries={entries} empty="这个榜单暂时没有其他题目，换个榜单看看。" />}<Button asChild variant="secondary" className="self-start"><a href="/"><ArrowRight />去首页看完整榜单</a></Button></div>;
+  return <div className="stack"><RankingTabs selected={selected} onChange={onChange} />{error ? <Notice>{error}</Notice> : !entries ? <p className="hint">正在加载榜单…</p> : <RankingList entries={entries} empty="这个榜单暂时没有其他题目，换个榜单看看。" />}</div>;
 }
 function ReportControl() {
   const ref = useRef(null);
