@@ -728,21 +728,38 @@ async function renderPoll() {
     void api('/api/home/rankings').then(rankings => {
       const currentPath = '/p/' + encodeURIComponent(id);
       const withoutCurrent = entries => entries.filter(entry => entry.path !== currentPath);
-      const popular = withoutCurrent(rankings.popular || []);
-      const entries = (popular.length ? popular : withoutCurrent(rankings.latest || [])).slice(0, 3);
-      if (!entries.length) return;
+      const lists = {
+        popular: withoutCurrent(rankings.popular || []).slice(0, 3),
+        latest: withoutCurrent(rankings.latest || []).slice(0, 3),
+        discussed: withoutCurrent(rankings.discussed || []).slice(0, 3)
+      };
+      const kinds = [['popular', '热门', 'trend'], ['latest', '最新', 'clock'], ['discussed', '理由最多', 'message']];
+      if (!Object.values(lists).some(entries => entries.length)) return;
+      let selected = kinds.find(([kind]) => lists[kind].length)?.[0];
+      const results = node('div', { 'aria-live': 'polite' });
+      function renderRelated() {
+        const entries = lists[selected];
+        results.replaceChildren(entries.length
+          ? node('ol', { class: 'ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', {},
+            node('a', { href: entry.path },
+              node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
+              node('span', { class: 'rank-title' }, entry.question),
+              entry.closed && node('span', { class: 'pill' }, '投票已结束'),
+              node('span', { class: 'rank-action' },
+                icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票')))))
+          : node('p', { class: 'ranking-empty' }, '这个榜单暂时没有其他题目，换个榜单看看。'));
+        for (const [kind, control] of filters) control.setAttribute('aria-pressed', String(kind === selected));
+      }
+      const filters = new Map(kinds.map(([kind, label, symbol]) => [kind, button(label, () => {
+        selected = kind;
+        renderRelated();
+      }, 'secondary', symbol)]));
       relatedPolls.replaceChildren(
         node('div', { class: 'related-heading' },
-          node('div', {}, node('h2', {}, '大家还在选什么'), node('p', { class: 'hint' }, '再看看其他人正在纠结什么。')),
-          node('span', { class: 'pill' }, popular.length ? '热门' : '最新')),
-        node('ol', { class: 'ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', {},
-          node('a', { href: entry.path },
-            node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
-            node('span', { class: 'rank-title' }, entry.question),
-            entry.closed && node('span', { class: 'pill' }, '投票已结束'),
-            node('span', { class: 'rank-action' },
-              icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票'))))),
+          node('div', {}, node('h2', {}, '大家还在选什么'), node('p', { class: 'hint' }, '再看看其他人正在纠结什么。'))),
+        node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), results,
         row(link('去首页看完整榜单', '/', 'arrow-right', true)));
+      renderRelated();
       relatedPolls.hidden = false;
     }).catch(() => { /* Keep the current poll usable when discovery is unavailable. */ });
   }
