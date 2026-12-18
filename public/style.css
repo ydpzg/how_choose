@@ -258,6 +258,11 @@ dialog::backdrop { background: #192a2488; }
 }
 .ranking-list a:hover .rank-title { text-decoration: underline; }
 .rank-number { width: 24px; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-medal { display: grid; place-items: center; }
+.rank-medal .ui-icon { width: 19px; height: 19px; }
+.rank-medal-1 { color: #946200; }
+.rank-medal-2 { color: #66727e; }
+.rank-medal-3 { color: #91512b; }
 .rank-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .ranking-list .pill { flex: none; }
 .rank-action { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 999px; background: var(--soft); color: var(--green); font-size: 12px; font-weight: 700; white-space: nowrap; }

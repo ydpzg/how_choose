@@ -40,6 +40,12 @@ function icon(name) {
   svg.append(use);
   return svg;
 }
+function rankMarker(index) {
+  if (index < 3) return node('span', {
+    class: 'rank-number rank-medal rank-medal-' + (index + 1), 'aria-label': '第 ' + (index + 1) + ' 名'
+  }, icon('crown'));
+  return node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0'));
+}
 
 function actionLabel(label, symbol, iconAfter = false) {
   const text = node('span', { class: 'action-label' }, label);
@@ -238,7 +244,7 @@ async function homePage() {
       return;
     }
     list.replaceChildren(node('ol', { class: 'ranking-list' }, entries.map((entry, index) => node('li', {},
-      node('a', { href: entry.path }, node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
+      node('a', { href: entry.path }, rankMarker(index),
         node('span', { class: 'rank-title' }, entry.question),
         entry.closed && node('span', { class: 'pill' }, '投票已结束'),
         node('span', { class: 'rank-action' },
@@ -742,7 +748,7 @@ async function renderPoll() {
         results.replaceChildren(entries.length
           ? node('ol', { class: 'ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', {},
             node('a', { href: entry.path },
-              node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
+              rankMarker(index),
               node('span', { class: 'rank-title' }, entry.question),
               entry.closed && node('span', { class: 'pill' }, '投票已结束'),
               node('span', { class: 'rank-action' },
