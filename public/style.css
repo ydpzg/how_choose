@@ -261,6 +261,9 @@ dialog::backdrop { background: #192a2488; }
 .rank-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .ranking-list .pill { flex: none; }
 .rank-action { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 999px; background: var(--soft); color: var(--green); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.related-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.related-heading .pill { flex: none; }
+.related-ranking-list a { min-height: 48px; }
 .ranking-empty { background: var(--paper); border-radius: 12px; padding: 16px; }
 .starter-panel { background: var(--soft); }
 .starter-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; }

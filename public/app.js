@@ -678,6 +678,11 @@ async function renderPoll() {
           react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove));
     }))));
   }
+  let relatedPolls;
+  if (data.total !== undefined) {
+    relatedPolls = node('section', { class: 'section stack related-polls', hidden: true });
+    parts.push(relatedPolls);
+  }
   if (manager) {
     const remove = button('删除这道题', () => {
       if (confirm('要删除这道题吗？删除后，投票链接和图片会立即失效。')) void action(remove, notice, async () => {
@@ -719,6 +724,28 @@ async function renderPoll() {
     parts.push(section(row(data.total !== undefined && link('我也想发个问题', '/new?from=' + encodeURIComponent(id)), reportControl())));
   }
   root.replaceChildren(...parts);
+  if (relatedPolls) {
+    void api('/api/home/rankings').then(rankings => {
+      const currentPath = '/p/' + encodeURIComponent(id);
+      const withoutCurrent = entries => entries.filter(entry => entry.path !== currentPath);
+      const popular = withoutCurrent(rankings.popular || []);
+      const entries = (popular.length ? popular : withoutCurrent(rankings.latest || [])).slice(0, 3);
+      if (!entries.length) return;
+      relatedPolls.replaceChildren(
+        node('div', { class: 'related-heading' },
+          node('div', {}, node('h2', {}, '大家还在选什么'), node('p', { class: 'hint' }, '再看看其他人正在纠结什么。')),
+          node('span', { class: 'pill' }, popular.length ? '热门' : '最新')),
+        node('ol', { class: 'ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', {},
+          node('a', { href: entry.path },
+            node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0')),
+            node('span', { class: 'rank-title' }, entry.question),
+            entry.closed && node('span', { class: 'pill' }, '投票已结束'),
+            node('span', { class: 'rank-action' },
+              icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票'))))),
+        row(link('去首页看完整榜单', '/', 'arrow-right', true)));
+      relatedPolls.hidden = false;
+    }).catch(() => { /* Keep the current poll usable when discovery is unavailable. */ });
+  }
 }
 
 function emailLogin(onSignedIn) {
