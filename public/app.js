@@ -31,7 +31,7 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 function icon(name) {
   const svg = document.createElementNS(svgNamespace, 'svg');
   for (const [attribute, value] of Object.entries({
-    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
+    class: 'ui-icon flex-shrink-0', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
     stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     'aria-hidden': 'true', focusable: 'false'
   })) svg.setAttribute(attribute, value);
@@ -42,9 +42,9 @@ function icon(name) {
 }
 function rankMarker(index) {
   if (index < 3) return node('span', {
-    class: 'rank-number rank-medal rank-medal-' + (index + 1), 'aria-label': '第 ' + (index + 1) + ' 名'
+    class: 'rank-number rank-medal rank-medal-' + (index + 1) + ' flex-shrink-0 d-inline-flex align-items-center justify-content-center', 'aria-label': '第 ' + (index + 1) + ' 名'
   }, node('img', { class: 'rank-crown-icon', src: '/icons/fontawesome-crown.svg', alt: '' }));
-  return node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0'));
+  return node('span', { class: 'rank-number flex-shrink-0', 'aria-hidden': true }, String(index + 1).padStart(2, '0'));
 }
 
 function actionLabel(label, symbol, iconAfter = false) {
@@ -54,22 +54,40 @@ function actionLabel(label, symbol, iconAfter = false) {
 }
 
 function setActionLabel(control, label, symbol) {
-  control.classList.add('icon-action');
+  control.classList.add('icon-action', 'd-inline-flex', 'align-items-center', 'justify-content-center');
   control.replaceChildren(...actionLabel(label, symbol));
 }
 
-const heading = (title, sub) => node('div', {}, node('h1', {}, title), sub && node('p', { class: 'lede' }, sub));
-const section = (...children) => node('section', { class: 'section stack' }, children);
+const heading = (title, sub) => node('div', {}, node('h1', { class: 'page-title' }, title), sub && node('p', { class: 'lede mb-0' }, sub));
+const panel = (extraClass, ...children) => node('section', { class: ['card product-panel', extraClass].filter(Boolean).join(' ') },
+  node('div', { class: 'card-body vstack gap-3' }, children));
+const section = (...children) => panel('', ...children);
+const formBlock = (...children) => node('section', { class: 'card form-block' }, node('div', { class: 'card-body vstack gap-3' }, children));
+let fieldId = 0;
+function buttonClass(css, symbol) {
+  const variants = { secondary: 'btn-outline-success', danger: 'btn-outline-danger' };
+  const classes = css?.split(/\s+/).filter(Boolean) || [];
+  if (!classes.includes('btn')) classes.unshift('btn');
+  if (css === 'secondary' || css === 'danger') return ['btn', variants[css], symbol && 'icon-action', symbol && 'd-inline-flex', symbol && 'align-items-center', symbol && 'justify-content-center'].filter(Boolean).join(' ');
+  if (!classes.some(name => name.startsWith('btn-'))) classes.push('btn-primary');
+  if (symbol) classes.push('icon-action', 'd-inline-flex', 'align-items-center', 'justify-content-center');
+  return classes.join(' ');
+}
 const button = (label, click, css, symbol, iconAfter) => node('button', {
-  type: 'button', onclick: click, class: [css, symbol && 'icon-action'].filter(Boolean).join(' ')
+  type: 'button', onclick: click, class: buttonClass(css, symbol)
 }, symbol ? actionLabel(label, symbol, iconAfter) : label);
 const link = (label, href, symbol = href === '/new' ? 'plus' : null, iconAfter) => node('a', {
-  class: symbol ? 'button icon-action' : 'button', href
+  class: ['btn', 'btn-primary', 'd-inline-flex', 'align-items-center', 'justify-content-center', symbol && 'icon-action'].filter(Boolean).join(' '), href
 }, symbol ? actionLabel(label, symbol, iconAfter) : label);
-const status = () => node('p', { class: 'status', role: 'status' });
-const field = (label, control) => node('label', { class: 'field' }, node('span', {}, label), control);
-const row = (...children) => node('div', { class: 'row' }, children);
-const textInput = attributes => node('input', { type: 'text', ...attributes });
+const status = () => node('p', { class: 'text-danger status mb-0', role: 'status' });
+const field = (label, control) => {
+  const controlId = control.id || 'field-' + (++fieldId);
+  control.id = controlId;
+  control.classList.add(control.tagName === 'SELECT' ? 'form-select' : 'form-control');
+  return node('div', { class: 'field' }, node('label', { class: 'form-label', for: controlId }, label), control);
+};
+const row = (...children) => node('div', { class: 'd-flex flex-wrap gap-2 align-items-center' }, children);
+const textInput = attributes => node('input', { type: 'text', class: 'form-control', ...attributes });
 
 async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const raw = body instanceof File;
@@ -141,7 +159,7 @@ function copyField(label, path, track) {
       notice.textContent = '可以选中链接，手动复制。';
     }
   }, 'secondary', 'copy');
-  return node('div', { class: 'link-row' }, node('strong', {}, label), row(input, copy), notice);
+  return node('div', { class: 'vstack gap-2' }, node('strong', {}, label), node('div', { class: 'input-group' }, input, copy), notice);
 }
 
 const questionExamples = [
@@ -169,14 +187,14 @@ function starterCarousel() {
   let index = 0;
   let timer;
   const question = node('h3', { class: 'starter-question' });
-  const options = node('ul', { class: 'starter-options' });
+  const options = node('ul', { class: 'list-inline d-flex flex-wrap gap-2 p-0 m-0' });
   const useExample = link('用这个例子', '/new', 'arrow-right', true);
-  const slide = node('div', { class: 'starter-slide stack' }, question, options, useExample);
+  const slide = node('div', { class: 'starter-slide vstack gap-3' }, question, options, useExample);
 
   function render() {
     const example = starterExamples[index];
     question.textContent = example.question;
-    options.replaceChildren(...example.options.map(label => node('li', {}, label)));
+    options.replaceChildren(...example.options.map(label => node('li', { class: 'list-inline-item badge rounded-pill starter-option' }, label)));
     useExample.href = '/new?example=' + encodeURIComponent(example.id);
   }
 
@@ -225,7 +243,7 @@ function starterCarousel() {
   render();
   updateToggle();
   schedule();
-  return node('section', { class: 'section stack starter-panel' }, node('h2', {}, '不知道怎么问？试试这些'), slide,
+  return panel('starter-panel', node('h2', {}, '不知道怎么问？试试这些'), slide,
     row(button('上一个', () => manualStep(-1), 'secondary', 'arrow-left'),
       button('下一个', () => manualStep(1), 'secondary', 'arrow-right', true), toggle));
 }
@@ -239,15 +257,15 @@ async function homePage() {
     if (!rankings) return;
     const entries = rankings[selected];
     if (!entries.length) {
-      list.replaceChildren(node('div', { class: 'ranking-empty stack' },
+      list.replaceChildren(node('div', { class: 'ranking-empty vstack gap-3' },
         node('p', {}, '这里还没有公开的问题。'), row(link('发个问题', '/new'))));
       return;
     }
-    list.replaceChildren(node('ol', { class: 'ranking-list' }, entries.map((entry, index) => node('li', {},
-      node('a', { href: entry.path }, rankMarker(index),
-        node('span', { class: 'rank-title' }, entry.question),
-        entry.closed && node('span', { class: 'pill' }, '投票已结束'),
-        node('span', { class: 'rank-action' },
+    list.replaceChildren(node('ol', { class: 'list-group list-group-flush ranking-list' }, entries.map((entry, index) => node('li', { class: 'list-group-item p-0' },
+      node('a', { class: 'list-group-item list-group-item-action d-flex align-items-center gap-2', href: entry.path }, rankMarker(index),
+        node('span', { class: 'rank-title flex-grow-1' }, entry.question),
+        entry.closed && node('span', { class: 'badge rounded-pill pill' }, '投票已结束'),
+        node('span', { class: 'badge rounded-pill rank-action d-inline-flex align-items-center gap-1' },
           icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票'))))));
   }
   const filters = new Map(kinds.map(([kind, label, symbol]) => [kind, button(label, () => {
@@ -257,16 +275,16 @@ async function homePage() {
   }, 'secondary', symbol)]));
   for (const [kind, control] of filters) control.setAttribute('aria-pressed', String(kind === selected));
   root.replaceChildren(
-    node('div', { class: 'home-hero' },
-      node('div', { class: 'home-hero-content' },
+    node('div', { class: 'home-hero rounded-4 p-4 p-lg-5' }, node('div', { class: 'row align-items-center g-4' },
+      node('div', { class: 'col-12 col-md-7 home-hero-content vstack gap-3' },
         heading('拿不准？让陌生人替你选，从此不再纠结。', '发个问题，听听陌生人的选择和理由。'),
         row(link('发个问题', '/new'))),
-      node('div', { class: 'hero-options', 'aria-hidden': true },
-        node('span', { class: 'hero-option hero-option-a' }, 'A', node('small', {}, '火锅')),
-        node('span', { class: 'hero-option hero-option-b' }, 'B', node('small', {}, '烧烤')))),
-    node('div', { class: 'home-content' },
-      section(node('h2', {}, '大家在选什么'), node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), list),
-      starterCarousel())
+      node('div', { class: 'col-12 col-md-5 hero-options d-none d-md-grid gap-3', 'aria-hidden': true },
+        node('span', { class: 'hero-option hero-option-a d-flex align-items-center justify-content-between gap-3' }, 'A', node('small', {}, '火锅')),
+        node('span', { class: 'hero-option hero-option-b d-flex align-items-center justify-content-between gap-3' }, 'B', node('small', {}, '烧烤'))))),
+    node('div', { class: 'row g-4 align-items-start home-content' },
+      node('div', { class: 'col-12 col-lg-7' }, section(node('h2', {}, '大家在选什么'), node('div', { class: 'd-flex flex-wrap gap-2 ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), list)),
+      node('div', { class: 'col-12 col-lg-5' }, starterCarousel()))
   );
   async function load() {
     try {
@@ -326,7 +344,7 @@ function createPage() {
   catch { /* Storage can be blocked by the browser. */ }
   if (attempt) authorName.value = attempt.body.authorName;
   const authorHint = node('p', { id: 'author-name-hint', class: 'hint' }, '最多 30 字，打开投票链接的人能看到。');
-  const grid = node('div', { class: 'stack' });
+  const grid = node('div', { class: 'vstack gap-3' });
   const mode = node('select', { onchange: () => update() },
     node('option', { value: 'text' }, '纯文字'),
     node('option', { value: 'image' }, '图片'));
@@ -337,11 +355,11 @@ function createPage() {
   let busy = false;
   function update() {
     const withImages = mode.value === 'image';
-    grid.className = withImages ? 'grid' : 'stack';
+    grid.className = withImages ? 'row row-cols-1 row-cols-sm-2 g-3' : 'vstack gap-3';
     hint.textContent = withImages
       ? '选 2–4 张图片，每张不超过 ' + uploadLimitMb + ' MB，支持 JPEG、PNG 和 WebP。请只用你有权分享的照片，别放私人信息。投票链接可以转发。'
       : '写 2–4 个选项，每个最多 30 字。投票链接可以转发。';
-    grid.replaceChildren(...slots.map(slot => slot.card));
+    grid.replaceChildren(...slots.map(slot => withImages ? slot.column : slot.card));
     slots.forEach((slot, index) => {
       const letter = 'ABCD'[index];
       slot.file.setAttribute('aria-label', '选项 ' + letter + ' 图片');
@@ -360,7 +378,7 @@ function createPage() {
   const add = button('加一个选项', () => addSlot(), 'secondary', 'plus');
   function addSlot() {
     const slot = {};
-    slot.placeholder = node('div', { class: 'placeholder', 'aria-hidden': true });
+    slot.placeholder = node('div', { class: 'placeholder d-grid align-items-center justify-content-center', 'aria-hidden': true });
     slot.preview = node('img', { alt: '选中的图片', hidden: true });
     slot.preview.style.display = 'none';
     slot.file = node('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', onchange: () => {
@@ -373,16 +391,18 @@ function createPage() {
       }
       slot.preview.hidden = !slot.selected;
       slot.preview.style.display = slot.selected ? 'block' : 'none';
-      slot.placeholder.style.display = slot.selected ? 'none' : 'grid';
+      slot.placeholder.style.display = slot.selected ? 'none' : '';
     } });
+    slot.file.classList.add('form-control');
     slot.label = textInput({});
     slot.remove = button('删掉这个选项', () => {
       if (slot.url) URL.revokeObjectURL(slot.url);
       slots.splice(slots.indexOf(slot), 1);
       update();
     }, 'secondary');
-    slot.card = node('div', { class: 'card' }, slot.placeholder, slot.preview,
-      node('div', { class: 'card-body stack' }, slot.file, slot.label, slot.remove));
+    slot.card = node('div', { class: 'card option-card h-100' }, slot.placeholder, slot.preview,
+      node('div', { class: 'card-body vstack gap-3' }, slot.file, slot.label, slot.remove));
+    slot.column = node('div', { class: 'col' }, slot.card);
     slots.push(slot);
     update();
   }
@@ -395,17 +415,20 @@ function createPage() {
   }
   update();
   const publicListing = node('input', { type: 'checkbox', 'aria-describedby': 'public-listing-hint' });
+  publicListing.classList.add('form-check-input');
   publicListing.checked = attempt ? Boolean(attempt.body.publicListing) : true;
   const publicHint = node('p', { id: 'public-listing-hint', class: 'hint' },
     '默认勾选后，这道题会进入首页公开榜单，也可能被搜索引擎收录。任何人都可能看到题目、选项和你填写的昵称。取消勾选后，不会出现在首页或搜索结果中；拿到投票链接的人仍可打开。');
-  const publish = node('button', { type: 'submit' }, '发布问题');
-  const fields = node('fieldset', { class: 'stack publish-fields', 'aria-label': '题目内容' },
-    node('div', { class: 'form-block stack' }, field('你想让大家帮你选什么？', question)),
-    node('div', { class: 'form-block stack' },
+  const publish = node('button', { type: 'submit', class: 'btn btn-primary icon-action' }, '发布问题');
+  const fields = node('fieldset', { class: 'vstack gap-3 border-0 p-0 m-0', 'aria-label': '题目内容' },
+    formBlock(field('你想让大家帮你选什么？', question)),
+    formBlock(
       node('h2', {}, '选项'), field('用什么做选项？', mode), hint, grid, row(add)),
-    node('div', { class: 'form-block stack' },
-      node('div', {}, field('你的昵称（选填）', authorName), authorHint),
-      node('div', {}, node('label', { class: 'row check-label' }, publicListing, node('span', { class: 'icon-text' }, icon('globe'), '在首页展示')), publicHint)));
+    formBlock(
+      field('你的昵称（选填）', authorName), authorHint,
+      node('div', { class: 'form-check' },
+        node('label', { class: 'form-check-label d-flex align-items-center gap-2' }, publicListing, node('span', { class: 'icon-text d-inline-flex align-items-center gap-2' }, icon('globe'), '在首页展示'))),
+      publicHint));
   const recovery = node('p', { class: 'hint', role: 'status', hidden: true });
   function showRecovery() {
     fields.disabled = Boolean(attempt);
@@ -414,7 +437,7 @@ function createPage() {
     setActionLabel(publish, attempt ? '重试这道题' : '发布问题', 'check');
   }
   showRecovery();
-  const form = node('form', { onsubmit: async event => {
+  const form = node('form', { class: 'vstack gap-3 create-form', onsubmit: async event => {
     event.preventDefault();
     if (busy) return;
     busy = true;
@@ -470,8 +493,8 @@ function createPage() {
       }
     });
     busy = false;
-  }, class: 'create-form stack' }, fields, recovery,
-    node('div', { class: 'submit-row' }, publish, notice));
+  } }, fields, recovery,
+    node('div', { class: 'd-grid gap-2' }, publish, notice));
   root.replaceChildren(heading('发个问题', '写下你纠结的事，邀请大家帮你选。发布后可以分享链接，也可以展示在首页，听听更多人的想法。'),
     node('p', { class: 'hint' }, '发题无需登录。想跨设备管理题目？', node('a', { href: '/account' }, '先登录')),
     form);
@@ -480,8 +503,8 @@ function createPage() {
 function reportControl() {
   const reason = node('textarea', { required: true, maxlength: 200, rows: 3 });
   const notice = status();
-  const submit = node('button', { type: 'submit' }, '发送举报');
-  const form = node('form', { class: 'stack', onsubmit: event => {
+  const submit = node('button', { type: 'submit', class: 'btn btn-primary' }, '发送举报');
+  const form = node('form', { class: 'vstack gap-3', onsubmit: event => {
     event.preventDefault();
     void action(submit, notice, async () => {
       const receipt = await api(pollPath + '/reports', { method: 'POST', body: { reason: reason.value } });
@@ -524,10 +547,10 @@ function analysisPanel(data, kind) {
   const judgment = kind === 'judgment';
   const hasImages = judgment && data.options.some(option => option.hasImage);
   const context = node('textarea', { rows: 2, maxlength: 500, placeholder: '例如：预算 200 元，适合通勤' });
-  const images = node('input', { type: 'checkbox' });
-  const consent = node('input', { type: 'checkbox', required: true });
+  const images = node('input', { type: 'checkbox', class: 'form-check-input' });
+  const consent = node('input', { type: 'checkbox', class: 'form-check-input', required: true });
   const notice = status();
-  const result = node('div', { class: 'stack', 'aria-live': 'polite' });
+  const result = node('div', { class: 'vstack gap-3', 'aria-live': 'polite' });
   const label = number => data.options[number - 1]?.label;
   const lines = items => node('ul', {}, items.map(item => node('li', {}, item)));
   function show(output) {
@@ -551,8 +574,8 @@ function analysisPanel(data, kind) {
   }
   const cached = data.ai?.find(item => item.kind === kind);
   if (cached) show(cached);
-  const submit = node('button', { type: 'submit' }, judgment ? '生成建议' : '生成或刷新摘要');
-  const form = node('form', { class: 'stack', onsubmit: event => {
+  const submit = node('button', { type: 'submit', class: 'btn btn-primary' }, judgment ? '生成建议' : '生成或刷新摘要');
+  const form = node('form', { class: 'vstack gap-3', onsubmit: event => {
     event.preventDefault();
     void action(submit, notice, async () => {
       const output = await api(pollPath + '/ai/' + kind, {
@@ -562,8 +585,8 @@ function analysisPanel(data, kind) {
     });
   } },
   judgment && field('补充条件（选填）', context),
-  hasImages && node('label', { class: 'row' }, images, '同时提交候选图片'),
-  node('label', { class: 'row' }, consent, judgment
+  hasImages && node('label', { class: 'form-check d-flex align-items-center gap-2' }, images, '同时提交候选图片'),
+  node('label', { class: 'form-check d-flex align-items-center gap-2' }, consent, judgment
     ? '同意把题目、选项、补充条件和勾选的图片提交给模型服务'
     : '同意把题目、选项、票数和理由文本提交给模型服务'),
   row(submit), notice);
@@ -582,7 +605,7 @@ function leadingOption(data) {
   const tally = final ? final.count + ' 票' : leaders.length
     ? (leaders.length > 1 ? '各 ' : '') + mostVotes + ' 票 · ' + leaders[0].percent + '%'
     : '';
-  return node('section', { class: 'section lead-option', 'aria-labelledby': 'lead-option-title' },
+  return panel('lead-option',
     node('h2', { id: 'lead-option-title' }, title),
     node('p', { class: 'lead-option-name' }, summary),
     tally && node('p', { class: 'hint' }, tally));
@@ -594,21 +617,23 @@ async function renderPoll() {
   if (manager) query.set('manage', '1');
   const data = await api(pollPath + (query.size ? '?' + query : ''));
   const notice = status();
-  const options = node('div', { class: 'poll-options ' + (data.options.some(option => option.hasImage) ? 'grid' : 'stack') }, data.options.map(option => {
+  const imageOptions = data.options.some(option => option.hasImage);
+  const options = node('div', { class: imageOptions ? 'row row-cols-1 row-cols-sm-2 g-3 poll-options' : 'vstack gap-2 poll-options' }, data.options.map(option => {
     const selectable = data.total === undefined || (manager && !data.closed);
     const isFinal = option.id === data.final;
-    const choice = node('input', { type: 'radio', name: 'choice', value: option.id, required: true });
-    return node(selectable ? 'label' : 'div', { class: 'card poll-option' },
-      option.hasImage && node('img', { src: pollPath + '/images/' + option.id, alt: '选项 ' + option.label }),
-      node('div', { class: 'card-body' }, node('span', { class: 'choice' }, selectable && choice, option.label,
-        isFinal && node('span', { class: 'pill' }, manager ? '你最后选了' : '发题人选了这个')),
-      data.total !== undefined && node('div', { class: 'vote-distribution' }, node('p', {}, option.count + ' 票 · ' + option.percent + '%'),
+    const choice = node('input', { type: 'radio', class: 'form-check-input', name: 'choice', value: option.id, required: true });
+    const card = node(selectable ? 'label' : 'div', { class: 'card poll-option h-100' },
+      option.hasImage && node('img', { class: 'card-img-top', src: pollPath + '/images/' + option.id, alt: '选项 ' + option.label }),
+      node('div', { class: 'card-body vstack gap-2' }, node('span', { class: 'choice d-flex align-items-center flex-wrap gap-2' }, selectable && choice, option.label,
+        isFinal && node('span', { class: 'badge rounded-pill pill' }, manager ? '你最后选了' : '发题人选了这个')),
+      data.total !== undefined && node('div', { class: 'vote-distribution vstack gap-1 mt-2' }, node('p', {}, option.count + ' 票 · ' + option.percent + '%'),
         node('progress', { max: 100, value: option.percent, 'aria-label': option.label + ' 得票比例' }))));
+    return imageOptions ? node('div', { class: 'col' }, card) : card;
   }));
   const reason = node('textarea', { rows: 2 });
   const canVote = data.total === undefined;
   const canClose = manager && !data.closed;
-  const submit = node('button', { type: 'submit', class: 'icon-action' },
+  const submit = node('button', { type: 'submit', class: 'btn btn-primary icon-action d-inline-flex align-items-center justify-content-center' },
     actionLabel(canClose ? '公布我的选择' : '投这一票', 'check'));
   async function animateVote() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
@@ -635,7 +660,7 @@ async function renderPoll() {
     try { await animation.finished; } catch { /* The vote remains available if the animation is interrupted. */ }
     ball.remove();
   }
-  const form = node('form', { class: 'section stack poll-form', onsubmit: event => {
+  const form = node('form', { class: 'card product-panel poll-form', onsubmit: event => {
     event.preventDefault();
     const choice = new FormData(form).get('choice');
     if (!choice) return;
@@ -647,19 +672,19 @@ async function renderPoll() {
       });
       await renderPoll();
     });
-  } },
+  } }, node('div', { class: 'card-body vstack gap-3' },
   data.total !== undefined && node('h2', {}, data.total ? '共 ' + data.total + ' 票' : '还没有投票'),
   options,
   canVote && field('为什么选这个？（选填）', reason),
-  canVote && node('p', { class: 'hint' }, data.aiEnabled ? '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。' : '最多 120 字。理由会显示在结果里，请别留下联系方式等个人信息。'),
-  (canVote || canClose) && node('div', { class: 'submit-row' }, submit),
-  notice);
-  const parts = [node('div', { class: 'poll-heading stack' },
-    node('span', { class: 'pill poll-state' }, data.closed ? '投票已结束' : '可以投票'),
+  canVote && node('p', { class: 'hint mb-0' }, data.aiEnabled ? '理由将在结果页公开，可能用于该题的 AI 反馈摘要。请避免填写私人资料。' : '最多 120 字。理由会显示在结果里，请别留下联系方式等个人信息。'),
+  (canVote || canClose) && node('div', { class: 'd-grid d-sm-flex gap-2' }, submit),
+  notice));
+  const parts = [node('div', { class: 'poll-heading vstack gap-2' },
+    node('span', { class: 'badge rounded-pill pill poll-state align-self-start' }, data.closed ? '投票已结束' : '可以投票'),
     heading(data.question, data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : null),
-    data.authorName && node('p', { class: 'author-line' },
+    data.authorName && node('p', { class: 'author-line d-flex align-items-center gap-2 mb-0' },
       node('span', { class: 'author-label' }, '发起人'),
-      node('span', { class: 'pill author-name' }, data.authorName))),
+      node('span', { class: 'badge rounded-pill pill author-name' }, data.authorName))),
     ...(manager ? [leadingOption(data)] : []), form];
   if (data.reasons?.length) {
     parts.push(section(node('h2', {}, '大家的理由'), node('ul', { class: 'list-group list-group-flush reasons' }, data.reasons.map(item => {
@@ -680,7 +705,7 @@ async function renderPoll() {
       return node('li', { class: 'list-group-item reason-item' },
         node('div', { class: 'row g-3 align-items-start' },
           node('div', { class: 'col-12 col-sm-8 reason-content' },
-            node('div', { class: 'd-flex align-items-center gap-2 flex-wrap' }, node('strong', {}, label), item.authorName && node('span', { class: 'pill reason-author' }, item.authorName)),
+            node('div', { class: 'd-flex align-items-center gap-2 flex-wrap' }, node('strong', {}, label), item.authorName && node('span', { class: 'badge rounded-pill text-bg-light reason-author' }, item.authorName)),
             node('p', { class: 'mt-1' }, item.reason)),
           node('div', { class: 'col-12 col-sm-4 d-flex justify-content-end align-items-start flex-wrap gap-2 reason-actions' },
             react(1, '赞同', item.likes, 'thumbs-up'), react(-1, '不赞同', item.dislikes, 'thumbs-down'), item.removable && remove)));
@@ -688,7 +713,7 @@ async function renderPoll() {
   }
   let relatedPolls;
   if (data.total !== undefined) {
-    relatedPolls = node('section', { class: 'section stack related-polls', hidden: true });
+    relatedPolls = node('section', { class: 'card product-panel related-polls', hidden: true });
     parts.push(relatedPolls);
   }
   if (manager) {
@@ -748,10 +773,10 @@ async function renderPoll() {
       function renderRelated() {
         const entries = lists[selected];
         results.replaceChildren(entries.length
-          ? node('ol', { class: 'ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', {},
-            node('a', { href: entry.path },
+          ? node('ol', { class: 'list-group list-group-flush ranking-list related-ranking-list' }, entries.map((entry, index) => node('li', { class: 'list-group-item p-0' },
+            node('a', { class: 'list-group-item list-group-item-action d-flex align-items-center gap-2', href: entry.path },
               rankMarker(index),
-              node('span', { class: 'rank-title' }, entry.question),
+              node('span', { class: 'rank-title flex-grow-1' }, entry.question),
               entry.closed && node('span', { class: 'pill' }, '投票已结束'),
               node('span', { class: 'rank-action' },
                 icon(entry.closed ? 'chart' : 'check'), entry.closed ? '看结果' : '去投票')))))
@@ -762,11 +787,10 @@ async function renderPoll() {
         selected = kind;
         renderRelated();
       }, 'secondary', symbol)]));
-      relatedPolls.replaceChildren(
-        node('div', { class: 'related-heading' },
-          node('div', {}, node('h2', {}, '大家还在选什么'), node('p', { class: 'hint' }, '再看看其他人正在纠结什么。'))),
-        node('div', { class: 'row ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), results,
-        row(link('去首页看完整榜单', '/', 'arrow-right', true)));
+      relatedPolls.replaceChildren(node('div', { class: 'card-body vstack gap-3' },
+        node('div', {}, node('h2', {}, '大家还在选什么'), node('p', { class: 'hint' }, '再看看其他人正在纠结什么。')),
+        node('div', { class: 'd-flex flex-wrap gap-2 ranking-filters', role: 'group', 'aria-label': '切换榜单' }, [...filters.values()]), results,
+        row(link('去首页看完整榜单', '/', 'arrow-right', true))));
       renderRelated();
       relatedPolls.hidden = false;
     }).catch(() => { /* Keep the current poll usable when discovery is unavailable. */ });
@@ -779,7 +803,7 @@ function emailLogin(onSignedIn) {
   const notice = status();
   const delivery = node('p', { class: 'hint', role: 'status' });
   const codeField = field('邮件验证码', code);
-  const login = node('button', { type: 'submit' }, '登录');
+  const login = node('button', { class: 'btn btn-primary', type: 'submit' }, '登录');
   const send = button('发送登录邮件', () => {
     if (!email.reportValidity()) return;
     void action(send, notice, async () => {
@@ -816,7 +840,7 @@ function emailLogin(onSignedIn) {
   code.disabled = true;
   login.hidden = true;
   changeEmail.hidden = true;
-  return node('form', { class: 'stack', onsubmit: event => {
+  return node('form', { class: 'vstack gap-3', onsubmit: event => {
     event.preventDefault();
     if (code.disabled) { send.click(); return; }
     void action(login, notice, async () => {
@@ -884,18 +908,18 @@ async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
     }
     return row(controls);
   }
-  const participatedItems = node('ul', { class: 'account-polls' }, participated.map(item => node('li', {},
-    node('div', { class: 'account-poll-info' },
+  const participatedItems = node('ul', { class: 'list-group list-group-flush account-polls' }, participated.map(item => node('li', { class: 'list-group-item d-flex justify-content-between align-items-center gap-2' },
+    node('div', { class: 'account-poll-info flex-grow-1' },
       node('a', { href: '/p/' + encodeURIComponent(item.id) }, item.question),
-      node('span', { class: 'hint' }, dateLabel(item.created) + ' · ' + (item.chosen ? '你选了：' + item.chosen : '你的选择已记录'))),
-    node('span', { class: 'pill' }, item.closed ? '投票已结束' : '进行中'))));
-  const questionItems = node('ul', { class: 'account-polls' }, polls.map(item => {
+      node('span', { class: 'small text-secondary d-block' }, dateLabel(item.created) + ' · ' + (item.chosen ? '你选了：' + item.chosen : '你的选择已记录'))),
+    node('span', { class: 'badge rounded-pill text-bg-light flex-shrink-0' }, item.closed ? '投票已结束' : '进行中'))));
+  const questionItems = node('ul', { class: 'list-group list-group-flush account-polls' }, polls.map(item => {
     const accountOwned = Boolean(item.account_owned);
-    return node('li', {},
-      node('div', { class: 'account-poll-info' },
+    return node('li', { class: 'list-group-item d-flex justify-content-between align-items-center gap-2' },
+      node('div', { class: 'account-poll-info flex-grow-1' },
         node('a', { href: accountOwned ? '/manage/' + encodeURIComponent(item.id) : '/p/' + encodeURIComponent(item.id) }, item.question),
-        node('span', { class: 'hint' }, dateLabel(item.created))),
-      node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'));
+        node('span', { class: 'small text-secondary d-block' }, dateLabel(item.created))),
+      node('span', { class: 'badge rounded-pill text-bg-light flex-shrink-0' }, item.closed ? '投票已结束' : '可以投票'));
   }));
   root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, node('strong', {}, '登录邮箱'), ' · ' + account.email), logout), notice),
     section(node('h2', {}, '我参与过的投票'),
@@ -912,7 +936,7 @@ async function accountPage({ questionsPage = 1, participatedPage = 1 } = {}) {
 function operations() {
   const token = node('input', { type: 'password', autocomplete: 'off' });
   const notice = status();
-  const list = node('div', { class: 'stack' });
+  const list = node('div', { class: 'vstack gap-3' });
   const credentials = () => ({ Authorization: 'Bearer ' + token.value });
   async function load() {
     const reports = await api('/api/ops/reports', { headers: credentials() });
