@@ -13274,34 +13274,34 @@ function au({ data: e, refresh: t, setNotice: n }) {
 						"aria-label": "理由操作",
 						children: [/* @__PURE__ */ I.jsxs("div", {
 							className: "reaction-group",
-							children: [/* @__PURE__ */ I.jsxs(L, {
-								type: "button",
-								size: "sm",
-								variant: t.myReaction === 1 ? "default" : "secondary",
-								className: "gap-1 px-1 text-xs",
-								disabled: r === t.id,
-								"aria-pressed": t.myReaction === 1,
-								"aria-label": "赞同这条理由，" + t.likes + " 人",
-								onClick: () => a(t, 1),
-								children: [
-									/* @__PURE__ */ I.jsx(ut, {}),
-									"赞同 ",
-									t.likes
-								]
-							}), /* @__PURE__ */ I.jsxs(L, {
-								type: "button",
-								size: "sm",
-								variant: t.myReaction === -1 ? "default" : "secondary",
-								className: "gap-1 px-1 text-xs",
-								disabled: r === t.id,
-								"aria-pressed": t.myReaction === -1,
-								"aria-label": "不赞同这条理由，" + t.dislikes + " 人",
-								onClick: () => a(t, -1),
-								children: [
-									/* @__PURE__ */ I.jsx(ct, {}),
-									"不赞同 ",
-									t.dislikes
-								]
+							children: [/* @__PURE__ */ I.jsx("span", {
+								className: "reaction-tooltip",
+								"data-tooltip": "赞同这条理由",
+								children: /* @__PURE__ */ I.jsxs(L, {
+									type: "button",
+									size: "sm",
+									variant: t.myReaction === 1 ? "default" : "secondary",
+									className: "reaction-icon-button",
+									disabled: r === t.id,
+									"aria-pressed": t.myReaction === 1,
+									"aria-label": "赞同这条理由，" + t.likes + " 人",
+									onClick: () => a(t, 1),
+									children: [/* @__PURE__ */ I.jsx(ut, {}), /* @__PURE__ */ I.jsx("span", { children: t.likes })]
+								})
+							}), /* @__PURE__ */ I.jsx("span", {
+								className: "reaction-tooltip",
+								"data-tooltip": "不赞同这条理由",
+								children: /* @__PURE__ */ I.jsxs(L, {
+									type: "button",
+									size: "sm",
+									variant: t.myReaction === -1 ? "default" : "secondary",
+									className: "reaction-icon-button",
+									disabled: r === t.id,
+									"aria-pressed": t.myReaction === -1,
+									"aria-label": "不赞同这条理由，" + t.dislikes + " 人",
+									onClick: () => a(t, -1),
+									children: [/* @__PURE__ */ I.jsx(ct, {}), /* @__PURE__ */ I.jsx("span", { children: t.dislikes })]
+								})
 							})]
 						}), t.removable && /* @__PURE__ */ I.jsxs(L, {
 							type: "button",

@@ -396,8 +396,8 @@ function Reasons({ data, refresh, setNotice }) {
     return <li className="reason-item" key={item.id}><div className="reason-content stack gap-1">
       <div className="flex flex-wrap items-center gap-2"><strong>{option}</strong>{item.authorName && <Badge variant="muted" className="reason-author">{item.authorName}</Badge>}</div><p>{item.reason}</p>
     </div><div className="reason-actions" role="group" aria-label="理由操作"><div className="reaction-group">
-      <Button type="button" size="sm" variant={item.myReaction === 1 ? 'default' : 'secondary'} className="gap-1 px-1 text-xs" disabled={busyId === item.id} aria-pressed={item.myReaction === 1} aria-label={'赞同这条理由，' + item.likes + ' 人'} onClick={() => reactTo(item, 1)}><ThumbsUp />赞同 {item.likes}</Button>
-      <Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="gap-1 px-1 text-xs" disabled={busyId === item.id} aria-pressed={item.myReaction === -1} aria-label={'不赞同这条理由，' + item.dislikes + ' 人'} onClick={() => reactTo(item, -1)}><ThumbsDown />不赞同 {item.dislikes}</Button>
+      <span className="reaction-tooltip" data-tooltip="赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === 1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === 1} aria-label={'赞同这条理由，' + item.likes + ' 人'} onClick={() => reactTo(item, 1)}><ThumbsUp /><span>{item.likes}</span></Button></span>
+      <span className="reaction-tooltip" data-tooltip="不赞同这条理由"><Button type="button" size="sm" variant={item.myReaction === -1 ? 'default' : 'secondary'} className="reaction-icon-button" disabled={busyId === item.id} aria-pressed={item.myReaction === -1} aria-label={'不赞同这条理由，' + item.dislikes + ' 人'} onClick={() => reactTo(item, -1)}><ThumbsDown /><span>{item.dislikes}</span></Button></span>
     </div>{item.removable && <Button type="button" size="sm" variant="destructive" className="gap-1 px-1 text-xs" disabled={busyId === item.id} aria-label="删除这条理由" onClick={() => remove(item)}><Trash2 />删除</Button>}</div></li>;
   })}</ul></Panel>;
 }
