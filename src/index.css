@@ -48,6 +48,8 @@
 * { box-sizing: border-box; }
 button, input, textarea, select { font: inherit; }
 button, a, input, textarea, select, summary, [role="checkbox"] { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"]), [role="checkbox"]:not([aria-disabled="true"]), label.checkbox-label, .option-card { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 a { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 h1, h2, h3, p { margin: 0; }
