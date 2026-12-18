@@ -1,8 +1,8 @@
 import template from './views/template.mjs';
 
 const siteName = '帮我选';
-const homeTitle = '帮我选 · 在线发起选择题，听听大家怎么选';
-const homeDescription = '发起文字或图片选择题，让看到的人投票、说说理由。你可以在首页展示自己的问题，也可以参与其他公开问题。';
+const homeTitle = '拿不准？让陌生人替你选，从此不再纠结｜帮我选';
+const homeDescription = '拿不准时，发起一个选择题，让陌生人帮你投票、说说理由。从此不再纠结。也可以看看首页的公开问题，参与投票。';
 const titleSuffix = ' · 帮我选';
 const indexPolicy = 'index, follow';
 const privatePolicy = 'noindex, nofollow, nosnippet';
@@ -69,7 +69,7 @@ export function makeSeo(uploadLimitMb) {
         '</ol>' : '';
       render(req, res, {
         title: homeTitle, description: homeDescription, path: '/', index: true,
-        content: intro('拿不准？听听大家怎么选', homeDescription, '<p><a class="button" href="/new">发个问题</a></p>' + latest)
+        content: intro('拿不准？让陌生人替你选，从此不再纠结。', homeDescription, '<p><a class="button" href="/new">发个问题</a></p>' + latest)
       });
     },
     poll(req, res, row) {

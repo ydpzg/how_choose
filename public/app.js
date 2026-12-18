@@ -253,7 +253,7 @@ async function homePage() {
   root.replaceChildren(
     node('div', { class: 'home-hero' },
       node('div', { class: 'home-hero-content' },
-        heading('拿不准？听听大家怎么选', '发个问题，让看到它的人投票、说说理由。'),
+        heading('拿不准？让陌生人替你选，从此不再纠结。', '发个问题，听听陌生人的选择和理由。'),
         row(link('发个问题', '/new'))),
       node('div', { class: 'hero-options', 'aria-hidden': true },
         node('span', { class: 'hero-option hero-option-a' }, 'A', node('small', {}, '火锅')),
