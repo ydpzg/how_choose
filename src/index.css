@@ -48,7 +48,7 @@
 * { box-sizing: border-box; }
 button, input, textarea, select { font: inherit; }
 button, a, input, textarea, select, summary, [role="checkbox"] { -webkit-tap-highlight-color: transparent; }
-button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"]), [role="checkbox"]:not([aria-disabled="true"]), label.checkbox-label, .option-card { cursor: pointer; }
+button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"]), [role="checkbox"]:not([aria-disabled="true"]), label.checkbox-label { cursor: pointer; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 a { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
@@ -101,6 +101,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--backgro
 .panel { margin-top: 20px; }
 .panel-content { padding: clamp(16px, 3.5vw, 26px); }
 .ranking-row { display: flex; min-height: 54px; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding: 6px 4px; text-decoration: none; }
+.ranking-row:hover .ranking-title { text-decoration: underline; text-underline-offset: 3px; }
 .ranking-row:last-child { border-bottom: 0; }
 .rank-number { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .rank-number.top-1 { width: 40px; height: 40px; border: 1px solid #d69a29; border-radius: 50%; background: var(--citrus); color: #523700; box-shadow: 0 2px 9px #b87c2944; }
@@ -110,13 +111,13 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--backgro
 .ranking-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; border-radius: 999px; background: var(--accent); padding: 5px 9px; color: var(--primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .starter-option { border: 1px solid #ffffffaa; border-radius: 999px; background: var(--card); padding: 7px 12px; color: var(--primary); font-size: 13px; }
 .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.option-card { min-width: 0; cursor: pointer; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+.option-card { min-width: 0; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
 .option-card:has(input:checked) { border-color: var(--primary); background: var(--accent); box-shadow: inset 0 0 0 1px var(--primary); }
 .option-card input { accent-color: var(--primary); }
 .option-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--accent); }
 .option-placeholder { display: grid; width: 100%; aspect-ratio: 4 / 3; place-items: center; background: var(--accent); color: var(--primary); font: 700 clamp(44px, 12vw, 96px)/1 Georgia, serif; }
 .poll-state { width: fit-content; }
-.lead-option { border-color: var(--primary); background: var(--accent); text-align: center; }
+.lead-option { border-color: var(--primary); background: var(--accent); text-align: left; }
 .lead-option .big-option { font-size: clamp(2rem, 7vw, 3.5rem); font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
 .author-line { display: flex; align-items: center; gap: 8px; }
 .reason-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; border-bottom: 1px solid var(--border); padding: 16px 0; }

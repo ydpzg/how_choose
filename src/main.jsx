@@ -345,7 +345,7 @@ function PollPage() {
   return <AppFrame narrow>
     <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} />
       {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
-    {manager && <Card className="panel lead-option"><CardContent className="stack items-center py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
+    {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
     <form ref={formRef} onSubmit={submit} className="panel">
       <Card><CardContent className="stack p-4 sm:p-6">
         {data.total !== undefined && <h2>{data.total ? '共 ' + data.total + ' 票' : '还没有投票'}</h2>}

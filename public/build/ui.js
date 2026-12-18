@@ -13035,7 +13035,7 @@ function au() {
 			ul && /* @__PURE__ */ F.jsx(so, {
 				className: "panel lead-option",
 				children: /* @__PURE__ */ F.jsxs(fo, {
-					className: "stack items-center py-8",
+					className: "stack items-start py-8",
 					children: [
 						/* @__PURE__ */ F.jsx("h2", { children: b.title }),
 						/* @__PURE__ */ F.jsx("p", {
