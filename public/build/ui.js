@@ -13065,7 +13065,7 @@ function cu() {
 						children: [/* @__PURE__ */ F.jsx(Sl, {
 							title: e.question,
 							subtitle: e.closed ? "结束于 " + new Date(e.closed).toLocaleString("zh-CN") : _ ? "你会选哪个？" : void 0
-						}), /* @__PURE__ */ F.jsx(fu, {
+						}), /* @__PURE__ */ F.jsx(du, {
 							data: e,
 							refresh: r,
 							setNotice: d
@@ -13242,12 +13242,7 @@ function cu() {
 				refresh: r,
 				setNotice: d
 			}),
-			e.total !== void 0 && /* @__PURE__ */ F.jsx(uu, {
-				data: e,
-				refresh: r,
-				setNotice: d
-			}),
-			ml && /* @__PURE__ */ F.jsx(mu, {
+			ml && /* @__PURE__ */ F.jsx(pu, {
 				data: e,
 				refresh: r,
 				setNotice: d,
@@ -13267,7 +13262,7 @@ function cu() {
 						children: /* @__PURE__ */ F.jsx(ue, {})
 					})
 				}),
-				children: /* @__PURE__ */ F.jsx(du, {
+				children: /* @__PURE__ */ F.jsx(uu, {
 					selected: f,
 					onChange: p,
 					loader: g
@@ -13282,7 +13277,7 @@ function cu() {
 						href: "/new?from=" + encodeURIComponent(hl),
 						children: [/* @__PURE__ */ F.jsx(ot, {}), "我也想发个问题"]
 					})
-				}), /* @__PURE__ */ F.jsx(pu, {})]
+				}), /* @__PURE__ */ F.jsx(fu, {})]
 			})
 		]
 	});
@@ -13403,114 +13398,7 @@ function lu({ data: e, refresh: t, setNotice: n }) {
 		})
 	});
 }
-function uu({ data: e, refresh: t, setNotice: n }) {
-	let r = e.questionFeedback?.find((e) => e.removable), [i, a] = T.useState(() => r?.message || ""), [o, s] = T.useState(!1);
-	async function c(e, r) {
-		try {
-			await R(L + "/feedback/" + e.id + "/reaction", {
-				method: "POST",
-				body: { value: e.myReaction === r ? 0 : r }
-			}), await t();
-		} catch (e) {
-			n(e.message || "操作暂时未能完成。");
-		}
-	}
-	return /* @__PURE__ */ F.jsxs(z, {
-		title: "对这道问题的反馈",
-		description: "说说题目是否清楚、选项是否合适。",
-		children: [/* @__PURE__ */ F.jsxs("form", {
-			className: "stack",
-			onSubmit: async function(e) {
-				if (e.preventDefault(), i.trim() && !o) {
-					s(!0), n("");
-					try {
-						await R(L + "/feedback", {
-							method: "POST",
-							body: { message: i }
-						}), await t(), n("问题反馈已保存。");
-					} catch (e) {
-						n(e.message || "反馈暂时未能保存。");
-					} finally {
-						s(!1);
-					}
-				}
-			},
-			children: [/* @__PURE__ */ F.jsx(ll, {
-				rows: 3,
-				maxLength: 200,
-				value: i,
-				onChange: (e) => a(e.target.value),
-				placeholder: "写下你对这道问题的看法，最多 200 字",
-				"aria-label": "对这道问题的反馈"
-			}), /* @__PURE__ */ F.jsx(I, {
-				type: "submit",
-				disabled: !i.trim() || o,
-				className: "self-start",
-				children: o ? "正在保存…" : r ? "更新我的反馈" : "提交反馈"
-			})]
-		}), e.questionFeedback?.length > 0 && /* @__PURE__ */ F.jsx("ul", {
-			className: "question-feedback-list m-0 list-none p-0",
-			children: e.questionFeedback.map((e) => /* @__PURE__ */ F.jsxs("li", {
-				className: "question-feedback-item",
-				children: [
-					/* @__PURE__ */ F.jsx("p", {
-						className: "whitespace-pre-wrap break-words",
-						children: e.message
-					}),
-					/* @__PURE__ */ F.jsxs("div", {
-						className: "reason-meta",
-						children: [/* @__PURE__ */ F.jsxs("span", { children: [/* @__PURE__ */ F.jsx(bt, {
-							size: 14,
-							"aria-hidden": "true"
-						}), e.authorName || "匿名用户"] }), /* @__PURE__ */ F.jsxs("time", {
-							dateTime: new Date(e.created).toISOString(),
-							children: [/* @__PURE__ */ F.jsx(ge, {
-								size: 14,
-								"aria-hidden": "true"
-							}), new Date(e.created).toLocaleString("zh-CN", {
-								month: "numeric",
-								day: "numeric",
-								hour: "2-digit",
-								minute: "2-digit"
-							})]
-						})]
-					}),
-					/* @__PURE__ */ F.jsxs("div", {
-						className: "reaction-group",
-						children: [/* @__PURE__ */ F.jsx("span", {
-							className: "reaction-tooltip",
-							"data-tooltip": "赞同这条反馈",
-							children: /* @__PURE__ */ F.jsxs(I, {
-								type: "button",
-								size: "sm",
-								variant: e.myReaction === 1 ? "default" : "secondary",
-								className: "reaction-icon-button",
-								"aria-pressed": e.myReaction === 1,
-								"aria-label": "赞同这条反馈，" + e.likes + " 人",
-								onClick: () => c(e, 1),
-								children: [/* @__PURE__ */ F.jsx(mt, {}), /* @__PURE__ */ F.jsx("span", { children: e.likes })]
-							})
-						}), /* @__PURE__ */ F.jsx("span", {
-							className: "reaction-tooltip",
-							"data-tooltip": "不赞同这条反馈",
-							children: /* @__PURE__ */ F.jsxs(I, {
-								type: "button",
-								size: "sm",
-								variant: e.myReaction === -1 ? "default" : "secondary",
-								className: "reaction-icon-button",
-								"aria-pressed": e.myReaction === -1,
-								"aria-label": "不赞同这条反馈，" + e.dislikes + " 人",
-								onClick: () => c(e, -1),
-								children: [/* @__PURE__ */ F.jsx(ft, {}), /* @__PURE__ */ F.jsx("span", { children: e.dislikes })]
-							})
-						})]
-					})
-				]
-			}, e.id))
-		})]
-	});
-}
-function du({ selected: e, onChange: t, loader: n }) {
+function uu({ selected: e, onChange: t, loader: n }) {
 	let [r, i] = T.useState(null), [a, o] = T.useState("");
 	return T.useEffect(() => {
 		let e = !0;
@@ -13535,7 +13423,7 @@ function du({ selected: e, onChange: t, loader: n }) {
 		})]
 	});
 }
-function fu({ data: e, refresh: t, setNotice: n }) {
+function du({ data: e, refresh: t, setNotice: n }) {
 	let [r, i] = T.useState(!1), [a, o] = T.useState(!1);
 	async function s(r) {
 		o(!0), n("");
@@ -13590,12 +13478,12 @@ function fu({ data: e, refresh: t, setNotice: n }) {
 						/* @__PURE__ */ F.jsx("span", { children: e.questionDislikes })
 					]
 				}),
-				/* @__PURE__ */ F.jsx(pu, {})
+				/* @__PURE__ */ F.jsx(fu, {})
 			]
 		})]
 	});
 }
-function pu() {
+function fu() {
 	let e = T.useRef(null), [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1);
 	return /* @__PURE__ */ F.jsxs(F.Fragment, { children: [/* @__PURE__ */ F.jsxs(I, {
 		type: "button",
@@ -13661,7 +13549,7 @@ function pu() {
 		})
 	})] });
 }
-function mu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
+function pu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 	let [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(null), [u, d] = T.useState(!1);
 	ou(e);
 	async function f(e) {
@@ -13699,7 +13587,7 @@ function mu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 				}) : /* @__PURE__ */ F.jsx(F.Fragment, { children: /* @__PURE__ */ F.jsx(Cl, {
 					icon: bt,
 					onClick: () => {
-						l(/* @__PURE__ */ F.jsx(_u, { onSignedIn: async () => {
+						l(/* @__PURE__ */ F.jsx(gu, { onSignedIn: async () => {
 							r.current?.close(), await t();
 						} })), r.current?.showModal();
 					},
@@ -13735,14 +13623,14 @@ function mu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 					/* @__PURE__ */ F.jsx(B, { children: i })
 				]
 			}),
-			e.aiEnabled && /* @__PURE__ */ F.jsxs(F.Fragment, { children: [/* @__PURE__ */ F.jsx(gu, {
+			e.aiEnabled && /* @__PURE__ */ F.jsxs(F.Fragment, { children: [/* @__PURE__ */ F.jsx(hu, {
 				data: e,
 				kind: "judgment"
-			}), /* @__PURE__ */ F.jsx(gu, {
+			}), /* @__PURE__ */ F.jsx(hu, {
 				data: e,
 				kind: "feedback"
 			})] }),
-			/* @__PURE__ */ F.jsx(hu, {
+			/* @__PURE__ */ F.jsx(mu, {
 				data: e,
 				setNotice: n,
 				refresh: t
@@ -13782,7 +13670,7 @@ function mu({ data: e, refresh: t, setNotice: n, dialogRef: r }) {
 		]
 	});
 }
-function hu({ data: e, refresh: t }) {
+function mu({ data: e, refresh: t }) {
 	let [n, r] = T.useState(""), i = {
 		wechat: "微信",
 		generic: "普通分享",
@@ -13868,7 +13756,7 @@ function hu({ data: e, refresh: t }) {
 		})
 	});
 }
-function gu({ data: e, kind: t }) {
+function hu({ data: e, kind: t }) {
 	let n = t === "judgment", r = n && e.options.some((e) => e.hasImage), [i, a] = T.useState(""), [o, s] = T.useState(!1), [c, l] = T.useState(!1), [u, d] = T.useState(e.ai?.find((e) => e.kind === t)), [f, p] = T.useState(""), [m, h] = T.useState(!1), g = (t) => e.options[t - 1]?.label;
 	return /* @__PURE__ */ F.jsxs(z, {
 		title: n ? "AI 建议" : "AI 反馈摘要",
@@ -13980,7 +13868,7 @@ function gu({ data: e, kind: t }) {
 		})]
 	});
 }
-function _u({ onSignedIn: e }) {
+function gu({ onSignedIn: e }) {
 	let [t, n] = T.useState(""), [r, i] = T.useState(""), [a, o] = T.useState(!1), [s, c] = T.useState(!1), [l, u] = T.useState(""), d = T.useRef(null);
 	async function f() {
 		if (d.current?.reportValidity()) {
@@ -14082,7 +13970,7 @@ function _u({ onSignedIn: e }) {
 		]
 	});
 }
-function vu() {
+function _u() {
 	let [e, t] = T.useState(null), [n, r] = T.useState(null), [i, a] = T.useState(""), o = Math.max(1, Number(ul.get("questionsPage")) || 1), s = Math.max(1, Number(ul.get("participatedPage")) || 1), c = T.useCallback(async () => {
 		let e = await R("/api/account");
 		t(e), e.email && r(await R("/api/account/polls?questionsPage=" + o + "&participatedPage=" + s));
@@ -14123,7 +14011,7 @@ function vu() {
 					}),
 					/* @__PURE__ */ F.jsx(B, { children: i })
 				]
-			}), n && /* @__PURE__ */ F.jsxs(F.Fragment, { children: [/* @__PURE__ */ F.jsx(yu, {
+			}), n && /* @__PURE__ */ F.jsxs(F.Fragment, { children: [/* @__PURE__ */ F.jsx(vu, {
 				title: "我参与过的投票",
 				items: n.participated,
 				currentPage: n.participatedPage,
@@ -14131,7 +14019,7 @@ function vu() {
 				makeHref: (e) => "/account?questionsPage=" + n.questionsPage + "&participatedPage=" + e,
 				empty: "你参与过的投票会显示在这里。",
 				participated: !0
-			}), /* @__PURE__ */ F.jsx(yu, {
+			}), /* @__PURE__ */ F.jsx(vu, {
 				title: "我的问题足迹",
 				items: n.polls,
 				currentPage: n.questionsPage,
@@ -14141,7 +14029,7 @@ function vu() {
 			})] })]
 		}) : /* @__PURE__ */ F.jsx(z, {
 			title: "邮箱登录",
-			children: /* @__PURE__ */ F.jsx(_u, { onSignedIn: () => {
+			children: /* @__PURE__ */ F.jsx(gu, { onSignedIn: () => {
 				location.reload();
 			} })
 		}) : /* @__PURE__ */ F.jsxs(z, {
@@ -14162,7 +14050,7 @@ function vu() {
 		}), /* @__PURE__ */ F.jsx(B, { children: i })]
 	});
 }
-function yu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
+function vu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, empty: a, participated: o = !1 }) {
 	let s = (e) => new Date(e).toLocaleString("zh-CN", {
 		month: "numeric",
 		day: "numeric",
@@ -14253,7 +14141,7 @@ function yu({ title: e, items: t = [], currentPage: n, hasNext: r, makeHref: i, 
 		]
 	});
 }
-function bu() {
+function yu() {
 	let [e, t] = T.useState(""), [n, r] = T.useState(null), [i, a] = T.useState(""), [o, s] = T.useState(!1);
 	async function c() {
 		s(!0), a("");
@@ -14350,7 +14238,7 @@ function bu() {
 		]
 	});
 }
-function xu() {
+function bu() {
 	return /* @__PURE__ */ F.jsxs(Tl, {
 		narrow: !0,
 		children: [/* @__PURE__ */ F.jsx(Sl, { title: "隐私说明" }), /* @__PURE__ */ F.jsxs(z, {
@@ -14365,7 +14253,7 @@ function xu() {
 		})]
 	});
 }
-function Su() {
+function xu() {
 	let [e, t] = T.useState("正在确认你的登录链接。");
 	return T.useEffect(() => {
 		let e = new URLSearchParams(location.hash.slice(1)), n = e.get("access_token"), r = e.get("type"), i = e.has("error") || e.has("error_code") || ul.has("error") || ul.has("error_code");
@@ -14389,7 +14277,7 @@ function Su() {
 		})]
 	});
 }
-function Cu() {
+function Su() {
 	return /* @__PURE__ */ F.jsxs(Tl, {
 		narrow: !0,
 		children: [/* @__PURE__ */ F.jsx(Sl, { title: "这个分享链接已经失效了。" }), /* @__PURE__ */ F.jsx(I, {
@@ -14407,5 +14295,5 @@ Ct.createRoot(document.querySelector("#app")).render(/* @__PURE__ */ F.jsx(funct
 		document.querySelector("#app")?.setAttribute("aria-busy", "false");
 	}, []);
 	let e = dl === "auth" && fl === "callback" || !dl && pl.has("access_token");
-	return dl === "new" ? /* @__PURE__ */ F.jsx(ru, {}) : dl === "p" || ml ? /* @__PURE__ */ F.jsx(cu, {}) : dl === "account" ? /* @__PURE__ */ F.jsx(vu, {}) : dl === "privacy" ? /* @__PURE__ */ F.jsx(xu, {}) : dl === "ops" ? /* @__PURE__ */ F.jsx(bu, {}) : dl === "s" ? /* @__PURE__ */ F.jsx(Cu, {}) : e ? /* @__PURE__ */ F.jsx(Su, {}) : /* @__PURE__ */ F.jsx(nu, {});
+	return dl === "new" ? /* @__PURE__ */ F.jsx(ru, {}) : dl === "p" || ml ? /* @__PURE__ */ F.jsx(cu, {}) : dl === "account" ? /* @__PURE__ */ F.jsx(_u, {}) : dl === "privacy" ? /* @__PURE__ */ F.jsx(bu, {}) : dl === "ops" ? /* @__PURE__ */ F.jsx(yu, {}) : dl === "s" ? /* @__PURE__ */ F.jsx(Su, {}) : e ? /* @__PURE__ */ F.jsx(xu, {}) : /* @__PURE__ */ F.jsx(nu, {});
 }, {}));
