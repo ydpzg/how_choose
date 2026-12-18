@@ -262,9 +262,9 @@ dialog::backdrop { background: #192a2488; }
 .ranking-list a:hover .rank-title { text-decoration: underline; }
 .rank-number { width: 32px; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rank-medal { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid transparent; border-radius: 50%; }
-.rank-medal .ui-icon { width: 18px; height: 18px; }
+.rank-crown-icon { display: block; width: 18px; height: auto; }
 .rank-medal-1 { width: 34px; height: 34px; color: #523700; background: #f3b950; border-color: #d69a29; box-shadow: 0 2px 9px #b87c2944; }
-.rank-medal-1 .ui-icon { width: 24px; height: 24px; }
+.rank-medal-1 .rank-crown-icon { width: 24px; }
 .rank-medal-2 { color: #48545e; background: #e5e9eb; border-color: #b9c1c5; }
 .rank-medal-3 { color: #75401f; background: #eed0b7; border-color: #c88e65; }
 .rank-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }

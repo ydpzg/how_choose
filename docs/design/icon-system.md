@@ -36,6 +36,8 @@
 
 单一 SVG sprite 位于 [public/icons/ui.svg](../../public/icons/ui.svg)。同源引用。描边属性由调用方设置，确保 CSS 和图标资源使用同一种主题色。
 
+榜单前三的皇冠直接使用 [Font Awesome Free Crown SVG](../../public/icons/fontawesome-crown.svg)，不手工绘制路径。图标版权归 Fonticons, Inc.，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可使用；SVG 内保留官方署名和许可链接。
+
 ```html
 <button type="button" class="icon-action">
   <svg width="18" height="18" fill="none" stroke="currentColor"

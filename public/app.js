@@ -31,7 +31,7 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 function icon(name) {
   const svg = document.createElementNS(svgNamespace, 'svg');
   for (const [attribute, value] of Object.entries({
-    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: name === 'crown' ? 'currentColor' : 'none',
+    class: 'ui-icon', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none',
     stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     'aria-hidden': 'true', focusable: 'false'
   })) svg.setAttribute(attribute, value);
@@ -43,7 +43,7 @@ function icon(name) {
 function rankMarker(index) {
   if (index < 3) return node('span', {
     class: 'rank-number rank-medal rank-medal-' + (index + 1), 'aria-label': '第 ' + (index + 1) + ' 名'
-  }, icon('crown'));
+  }, node('img', { class: 'rank-crown-icon', src: '/icons/fontawesome-crown.svg', alt: '' }));
   return node('span', { class: 'rank-number', 'aria-hidden': true }, String(index + 1).padStart(2, '0'));
 }
 
