@@ -267,6 +267,10 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
 
   await t.test('email login, cross-device management, old-link claim, and logout', async () => {
     assert.equal((await visitor('/api/account/polls')).status, 401);
+    const guestNav = await visitor('/api/account?view=status');
+    assert.deepEqual(await guestNav.json(), { signedIn: false });
+    assert.match(guestNav.headers.get('cache-control'), /no-store/);
+    assert.ok((await (await visitor('/')).text()).includes('id="account-entry">登录</a>'));
     assert.equal((await visitor(textPath + '?manage=1')).status, 401);
     const email = 'owner@example.com';
     assert.equal((await owner('/api/auth/otp', 'POST', { email }, { Origin: 'http://other.test' })).status, 403);
@@ -312,6 +316,15 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     }
     const firstDevice = await authenticate(email);
     assert.deepEqual(await (await firstDevice('/api/account')).json(), { enabled: true, email });
+    const signedInNav = await firstDevice('/api/account?view=status');
+    assert.deepEqual(await signedInNav.json(), { signedIn: true });
+    const publicResponse = await (await firstDevice(textPath)).json();
+    assert.equal(publicResponse.authorName, '小林');
+    assert.ok(!JSON.stringify(publicResponse).includes(email));
+    for (const path of ['/', listing.path, '/account']) {
+      const html = await (await firstDevice(path)).text();
+      assert.ok(!html.includes(email));
+    }
     assert.equal((await firstDevice(textPath + '/claim', 'POST')).status, 403);
     assert.equal((await firstDevice(textPath + '/claim', 'POST', undefined, textManage)).status, 204);
     const created = await (await firstDevice('/api/polls', 'POST', {
@@ -335,6 +348,7 @@ test('publish, vote, attribute, close, revoke, report and delete', async t => {
     assert.equal((await outsider(textPath + '/claim', 'POST', undefined, textManage)).status, 409);
     assert.equal((await secondDevice('/api/auth/logout', 'POST')).status, 204);
     assert.equal((await secondDevice('/api/account/polls')).status, 401);
+    assert.deepEqual(await (await secondDevice('/api/account?view=status')).json(), { signedIn: false });
     assert.equal((await firstDevice('/api/account/polls')).status, 200);
   });
 

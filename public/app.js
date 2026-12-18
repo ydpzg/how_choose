@@ -54,6 +54,20 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
   return data;
 }
 
+const accountEntry = document.querySelector('#account-entry');
+let accountEntryVersion = 0;
+function showAccountEntry(signedIn) {
+  accountEntryVersion++;
+  accountEntry.textContent = signedIn ? '我的账号' : '登录';
+}
+async function refreshAccountEntry() {
+  const version = accountEntryVersion;
+  try {
+    const { signedIn } = await api('/api/account?view=status');
+    if (version === accountEntryVersion) showAccountEntry(signedIn);
+  } catch { /* The account link still leads to the login page. */ }
+}
+
 async function action(control, notice, work) {
   control.disabled = true;
   notice.textContent = '';
@@ -674,6 +688,7 @@ function emailLogin(onSignedIn) {
     if (code.disabled) { send.click(); return; }
     void action(login, notice, async () => {
       await api('/api/auth/verify', { method: 'POST', body: { email: email.value, code: code.value } });
+      showAccountEntry(true);
       await onSignedIn();
     });
   } }, field('邮箱', email), row(send, changeEmail), delivery, codeField, login, notice);
@@ -699,7 +714,8 @@ async function completeEmailLink() {
 
 async function accountPage() {
   const account = await api('/api/account');
-  const pageHeading = heading('我的题目', '登录后，换个设备也能管理保存到账号里的题目。');
+  showAccountEntry(Boolean(account.email));
+  const pageHeading = heading(account.email ? '我的账号' : '登录', '登录后，换个设备也能管理保存到账号里的题目。');
   if (!account.enabled) {
     root.replaceChildren(pageHeading, section(node('p', {}, '邮箱登录暂未开放。'), row(link('发个问题', '/new'))));
     return;
@@ -712,12 +728,13 @@ async function accountPage() {
   const notice = status();
   const logout = button('退出登录', () => action(logout, notice, async () => {
     await api('/api/auth/logout', { method: 'POST' });
+    showAccountEntry(false);
     await accountPage();
   }), 'secondary');
   const items = node('ul', { class: 'account-polls' }, polls.map(item => node('li', {},
     node('a', { href: '/manage/' + encodeURIComponent(item.id) }, item.question),
     node('span', { class: 'pill' }, item.closed ? '投票已结束' : '可以投票'))));
-  root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, account.email), logout), notice),
+  root.replaceChildren(pageHeading, section(row(node('p', { class: 'account-email' }, node('strong', {}, '登录邮箱'), ' · ' + account.email), logout), notice),
     section(node('h2', {}, '账号里的题目'),
       polls.length ? items : node('p', {}, '这里还没有题目。已登录时发布的问题会出现在这里。'),
       row(link('发个问题', '/new'))));
@@ -745,6 +762,17 @@ function operations() {
   const submit = button('查看举报', () => action(submit, notice, load));
   root.replaceChildren(heading('处理举报'), section(field('运营凭证', token), submit, notice), list);
 }
+
+if (route !== 'account' && !emailCallback) void refreshAccountEntry();
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || emailCallback) return;
+  if (route === 'account') {
+    root.replaceChildren(heading('我的账号', '正在查看登录状态。'));
+    void accountPage().catch(() => root.replaceChildren(heading('暂时无法打开账号页。'), section(link('再试一次', '/account'))));
+  } else {
+    void refreshAccountEntry();
+  }
+});
 
 try {
   if (emailCallback) await completeEmailLink();
