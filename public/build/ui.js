@@ -13074,11 +13074,6 @@ function ou() {
 							variant: "secondary",
 							children: e.authorName
 						})]
-					}),
-					/* @__PURE__ */ I.jsx(lu, {
-						data: e,
-						refresh: r,
-						setNotice: d
 					})
 				]
 			}),
@@ -13251,7 +13246,7 @@ function ou() {
 				})
 			}),
 			!dl && /* @__PURE__ */ I.jsxs("div", {
-				className: "row-actions panel",
+				className: "poll-footer-actions panel",
 				children: [/* @__PURE__ */ I.jsx(L, {
 					asChild: !0,
 					variant: "secondary",
@@ -13259,7 +13254,11 @@ function ou() {
 						href: "/new?from=" + encodeURIComponent(fl),
 						children: [/* @__PURE__ */ I.jsx(it, {}), "我也想发个问题"]
 					})
-				}), /* @__PURE__ */ I.jsx(uu, {})]
+				}), /* @__PURE__ */ I.jsx(lu, {
+					data: e,
+					refresh: r,
+					setNotice: d
+				})]
 			})
 		]
 	});

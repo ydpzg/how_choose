@@ -349,8 +349,7 @@ function PollPage() {
   return <AppFrame narrow>
     <div className="poll-heading stack gap-2"><Badge variant="secondary" className="poll-state">{data.closed ? '投票已结束' : '可以投票'}</Badge><div className="poll-title-row"><PageTitle title={data.question} subtitle={data.closed ? '结束于 ' + new Date(data.closed).toLocaleString('zh-CN') : canVote ? '你会选哪个？' : undefined} /></div>
       {hasResults && <div className="current-leader"><div className="current-leader-copy"><Badge variant="citrus"><Crown size={15} aria-hidden="true" />目前答案</Badge><strong>{leadingOptions.map(option => option.label).join('、')}</strong>{leadingOptions.length > 1 && <span className="hint">票数并列</span>}</div><span className="result-stamp" aria-label="投票结果">结果</span></div>}
-      {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}
-      <QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>
+      {data.authorName && <p className="author-line"><span className="hint">发起人</span><Badge variant="secondary">{data.authorName}</Badge></p>}</div>
     {manager && <Card className="panel lead-option"><CardContent className="stack items-start py-8"><h2>{summary.title}</h2><p className="big-option">{summary.answer}</p>{summary.tally && <p className="hint">{summary.tally}</p>}</CardContent></Card>}
     <form ref={formRef} onSubmit={submit} className="panel">
       <Card><CardContent className="stack p-4 sm:p-6">
@@ -375,7 +374,7 @@ function PollPage() {
     {data.reasons?.length > 0 && <Reasons data={data} refresh={refresh} setNotice={setNotice} />}
     {manager && <ManagerPanels data={data} refresh={refresh} setNotice={setNotice} dialogRef={dialogRef} />}
     {!manager && data.total !== undefined && <Panel title="再看看其他人正在纠结什么" description="大家也在帮其他人做选择。" action={<Button asChild variant="secondary" size="icon"><a href="/" aria-label="去首页看完整榜单" title="去首页看完整榜单"><ArrowUpRight /></a></Button>}><RelatedPolls selected={tab} onChange={setTab} loader={related} /></Panel>}
-    {!manager && <div className="row-actions panel"><Button asChild variant="secondary"><a href={'/new?from=' + encodeURIComponent(pollId)}><Plus />我也想发个问题</a></Button><ReportControl /></div>}
+    {!manager && <div className="poll-footer-actions panel"><Button asChild variant="secondary"><a href={'/new?from=' + encodeURIComponent(pollId)}><Plus />我也想发个问题</a></Button><QuestionActions data={data} refresh={refresh} setNotice={setNotice} /></div>}
   </AppFrame>;
 }
 
